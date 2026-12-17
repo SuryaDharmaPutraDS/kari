@@ -52,6 +52,11 @@ func (m *modelImpl) handleGlobalKeys(msg tea.KeyMsg) (tea.Cmd, bool) {
 		m.readerJump = ""
 		return nil, true
 	}
+	if (m.activeView == viewEpisodes || m.activeView == viewChapters) && m.listJump != "" && msg.String() == "esc" {
+		m.listJump = ""
+		m.clearStatus()
+		return nil, true
+	}
 	if !key.Matches(msg, m.keys.Quit) {
 		m.confirmQuit = false
 	}

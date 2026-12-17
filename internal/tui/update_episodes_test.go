@@ -64,6 +64,8 @@ func TestEpisodesRepeatedDownAtEndDoesNotBlockMovingUp(t *testing.T) {
 	m.seasonEpisodeIndex = len(m.episodeResults) - 1
 	m.currentSeasonEpisodes()
 
+	// Wheel repeats clamp at the end (arrow keys wrap; see list_jump.go).
+	m.lastInputWheel = true
 	for range 200 {
 		m.updateEpisodes(tea.KeyMsg{Type: tea.KeyDown})
 	}

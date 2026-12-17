@@ -34,7 +34,13 @@ type scrollGate struct {
 // app-wide via tea.WithFilter.
 func FilterScrollInput(model tea.Model, msg tea.Msg) tea.Msg {
 	m, ok := model.(*modelImpl)
-	if !ok || !m.scrollInputActive() {
+	if !ok {
+		return msg
+	}
+	if _, isKey := msg.(tea.KeyMsg); isKey {
+		m.lastInputWheel = false
+	}
+	if !m.scrollInputActive() {
 		return msg
 	}
 	// Translate wheel events only for scrollable surfaces; over a focused
@@ -48,8 +54,13 @@ func FilterScrollInput(model tea.Model, msg tea.Msg) tea.Msg {
 		default:
 			return msg
 		}
+		m.lastInputWheel = true
 	}
-	msg = FilterRedundantNavigation(model, msg)
+	// Arrow keys wrap around the episode list, so only wheel input may be
+	// dropped at its ends there.
+	if m.lastInputWheel || !m.wrapsOnArrows(msg) {
+		msg = FilterRedundantNavigation(model, msg)
+	}
 	if msg == nil {
 		return nil
 	}
@@ -74,6 +85,20 @@ func (m *modelImpl) filterScrollInputAt(msg tea.Msg, now time.Time) tea.Msg {
 // starts with a stale acceptance time suppressing its first scroll.
 func (m *modelImpl) resetScrollGate() {
 	m.scroll = scrollGate{}
+}
+
+// wrapsOnArrows reports whether msg is an arrow step on a list that wraps
+// around at its ends (episodes, chapters).
+func (m *modelImpl) wrapsOnArrows(msg tea.Msg) bool {
+	keyMsg, ok := msg.(tea.KeyMsg)
+	if !ok || (m.activeView != viewEpisodes && m.activeView != viewChapters) {
+		return false
+	}
+	switch keyMsg.String() {
+	case "up", "down", "k", "j":
+		return true
+	}
+	return false
 }
 
 func (m *modelImpl) scrollInputActive() bool {

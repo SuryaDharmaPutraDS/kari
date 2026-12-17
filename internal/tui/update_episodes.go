@@ -48,14 +48,10 @@ func (m *modelImpl) updateEpisodes(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				return m, nil
 			case "up", "k":
-				if m.seasonEpisodeIndex > 0 {
-					m.seasonEpisodeIndex--
-				}
+				m.seasonEpisodeIndex = m.wrapIndex(m.seasonEpisodeIndex, -1, len(seasonEps))
 				return m, nil
 			case "down", "j":
-				if m.seasonEpisodeIndex < len(seasonEps)-1 {
-					m.seasonEpisodeIndex++
-				}
+				m.seasonEpisodeIndex = m.wrapIndex(m.seasonEpisodeIndex, 1, len(seasonEps))
 				return m, nil
 			case "pgup":
 				m.pageEpisodes(-m.pageStep())
@@ -70,6 +66,9 @@ func (m *modelImpl) updateEpisodes(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			return m, nil
+		}
+		if handled, cmd := m.handleListJump(keyMsg, m.episodeJumpFind, func(i int) { m.seasonEpisodeIndex = i }); handled {
+			return m, cmd
 		}
 		if !m.selectMode && keyMsg.String() == "f" {
 			return m, m.toggleWatchlist(m.selectedSeries)
@@ -87,14 +86,10 @@ func (m *modelImpl) updateEpisodes(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				return m, nil
 			case keyMsg.String() == "up" || keyMsg.String() == "k":
-				if m.seasonEpisodeIndex > 0 {
-					m.seasonEpisodeIndex--
-				}
+				m.seasonEpisodeIndex = m.wrapIndex(m.seasonEpisodeIndex, -1, len(seasonEps))
 				return m, nil
 			case keyMsg.String() == "down" || keyMsg.String() == "j":
-				if m.seasonEpisodeIndex < len(seasonEps)-1 {
-					m.seasonEpisodeIndex++
-				}
+				m.seasonEpisodeIndex = m.wrapIndex(m.seasonEpisodeIndex, 1, len(seasonEps))
 				return m, nil
 			case keyMsg.String() == "ctrl+a":
 				m.selectAllEpisodes()
@@ -201,14 +196,10 @@ func (m *modelImpl) updateEpisodes(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				return m, nil
 			case keyMsg.String() == "up" || keyMsg.String() == "k":
-				if m.seasonEpisodeIndex > 0 {
-					m.seasonEpisodeIndex--
-				}
+				m.seasonEpisodeIndex = m.wrapIndex(m.seasonEpisodeIndex, -1, len(seasonEps))
 				return m, nil
 			case keyMsg.String() == "down" || keyMsg.String() == "j":
-				if m.seasonEpisodeIndex < len(seasonEps)-1 {
-					m.seasonEpisodeIndex++
-				}
+				m.seasonEpisodeIndex = m.wrapIndex(m.seasonEpisodeIndex, 1, len(seasonEps))
 				return m, nil
 			case keyMsg.String() == "g" || keyMsg.String() == "home":
 				m.seasonEpisodeIndex = 0

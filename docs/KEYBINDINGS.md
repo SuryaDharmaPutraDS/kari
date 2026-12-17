@@ -62,6 +62,8 @@ and **Recent searches**.
 | `m` | Toggle episode marked as watched / unwatched |
 | `t` | Show anime airing status and episode count overlay |
 | `Space` | Toggle multi-select checkbox for batch download |
+| `0`–`9` | Type an episode number to jump to it (`Enter` plays, `Esc` cancels) |
+| `↑` on the first / `↓` on the last episode | Wrap to the other end of the list (mouse wheel stops at the ends) |
 | `Ctrl+A` | Select all episodes for batch download |
 | `Ctrl+D` | Deselect all episodes |
 | `D` | Start batch download of selected episodes |
@@ -93,6 +95,8 @@ and **Recent searches**.
 | --- | --- |
 | `D` | Save the selected chapter for offline reading (`.cbz` in `<download dir>/manga`) |
 | `B` | Save the selected chapter and the next 9 |
+| `0`–`9` | Type a chapter number to jump to it (`Enter` reads, `Esc` cancels) |
+| `↑` on the first / `↓` on the last chapter | Wrap to the other end of the list |
 
 Saved chapters show `⤓`, open from the archive without network, and are listed under **Downloaded (offline)** on the Manga home screen.
 

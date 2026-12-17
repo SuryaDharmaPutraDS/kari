@@ -710,6 +710,12 @@ type modelImpl struct {
 	// current chapter is fetched (a few at a time) and kept, instead of
 	// only a small window around the current page. Reset per chapter.
 	readerLoadAll bool
+	// listJump holds digits typed on the episode / chapter list; the
+	// cursor follows the matching number as they are typed.
+	listJump string
+	// lastInputWheel marks that the message being handled came from the
+	// mouse wheel, so lists clamp at their ends instead of wrapping.
+	lastInputWheel bool
 	// Offline manga: the save root (<download dir>/manga), the chapters
 	// waiting to be saved, the one being saved, and the saved library
 	// shown on the Manga dashboard.

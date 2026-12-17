@@ -16,6 +16,21 @@ func (m *modelImpl) updateChapters(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if keyMsg.String() == "left" || keyMsg.String() == "right" {
 			return m, nil
 		}
+		if !m.chapterList.SettingFilter() {
+			if handled, cmd := m.handleListJump(keyMsg, m.chapterJumpFind, m.chapterList.Select); handled {
+				return m, cmd
+			}
+			if n := len(m.chapterList.VisibleItems()); n > 0 {
+				switch keyMsg.String() {
+				case "up", "k":
+					m.chapterList.Select(m.wrapIndex(m.chapterList.Index(), -1, n))
+					return m, nil
+				case "down", "j":
+					m.chapterList.Select(m.wrapIndex(m.chapterList.Index(), 1, n))
+					return m, nil
+				}
+			}
+		}
 		switch {
 		case keyMsg.String() == "D" && !m.chapterList.SettingFilter():
 			return m, m.queueMangaDownloads(m.selectedChapterIndex(), 1)

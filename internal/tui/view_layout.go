@@ -645,6 +645,7 @@ func (m *modelImpl) activeKeyBindingsWithDownloads(prepared *DownloadsData) []Ke
 			{Key: "enter", Action: "open"},
 			{Key: "space", Action: "select"},
 			{Key: "m", Action: "mark complete"},
+			{Key: "0-9", Action: "go to ep"},
 		}
 		if len(distinctSeasonNumbers(m.episodeResults)) > 1 {
 			keys = append(keys, KeyBinding{Key: "←/→", Action: "season"})
@@ -661,6 +662,9 @@ func (m *modelImpl) activeKeyBindingsWithDownloads(prepared *DownloadsData) []Ke
 	case viewChapters:
 		return []KeyBinding{
 			{Key: "enter", Action: "read"},
+			{Key: "D", Action: "download"},
+			{Key: "B", Action: "download 10"},
+			{Key: "0-9", Action: "go to ch"},
 			{Key: "/", Action: "filter"},
 			{Key: "g/G", Action: "top/bottom"},
 			{Key: "?", Action: "help"},
@@ -989,6 +993,8 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 			{Key: "↑↓ j k", Action: "navigate chapters"},
 			{Key: "/", Action: "filter chapters"},
 			{Key: "D", Action: "download chapter for offline reading"},
+			{Key: "0-9", Action: "type a chapter number to jump to it"},
+			{Key: "↑ / ↓ at the ends", Action: "wrap to the last / first chapter"},
 			{Key: "B", Action: "download this and the next 9 chapters"},
 			{Key: "f", Action: "save / unsave to watchlist"},
 			{Key: "g / G", Action: "first / last chapter"},
