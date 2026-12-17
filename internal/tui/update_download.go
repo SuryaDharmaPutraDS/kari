@@ -101,10 +101,11 @@ func (m *modelImpl) onDownloadDone(msg downloadDoneMsg) (tea.Model, tea.Cmd) {
 		}
 
 		m.doneDownloads = append([]DoneDownload{{
-			Title:   displayTitle,
-			Quality: qualityLabel,
-			Size:    completedSize,
-			Path:    filePath,
+			Title:    displayTitle,
+			Quality:  qualityLabel,
+			Size:     completedSize,
+			Path:     filePath,
+			Category: m.downloadPathCategory(filePath),
 		}}, m.doneDownloads...)
 	}
 	if m.downloadService != nil {

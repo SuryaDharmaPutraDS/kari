@@ -30,6 +30,7 @@ All keybindings are active inside the Kari TUI. Context-sensitive keys are avail
 | `g` / `G` | Jump to top / bottom of list |
 | `/` | Enter list filter mode to narrow results |
 | `h` | Open Watch History |
+| `H` (or `Ctrl+H`) | Go back to the Home dashboard from any screen |
 | `s` | Open Settings |
 | `d` | Open Downloads screen |
 | `f` | Save / unsave the highlighted title to the watchlist (results, episodes, chapters, preview) |
@@ -95,6 +96,8 @@ and **Recent searches**.
 | --- | --- |
 | `D` | Save the selected chapter for offline reading (`.cbz` in `<download dir>/manga`) |
 | `B` | Save the selected chapter and the next 9 |
+| `d` | Open the Downloads screen on the Manga tab (saving progress, saved series) |
+| `d` | Open the Downloads screen on the Manga tab (saving progress, saved series) |
 | `0`–`9` | Type a chapter number to jump to it (`Enter` reads, `Esc` cancels) |
 | `↑` on the first / `↓` on the last chapter | Wrap to the other end of the list |
 
@@ -160,9 +163,11 @@ Selecting **Audio languages** or **Subtitle language** opens a full-screen picke
 
 | Key | Action |
 | --- | --- |
+| `1` – `7` | Tab: All, Anime, Manga, Movies, Series, Cartoon, Other (opens on the current mode's tab) |
+| `Tab` / `Shift+Tab`, `→` / `←` | Next / previous tab |
 | `p` | Pause / resume active download |
-| `Enter` | Play completed download (or open folder if on active download) |
-| `o` | Open download directory in system file manager |
+| `Enter` | Play completed download; on a saved manga, open its chapters offline |
+| `o` | Open the current tab's download folder in the file manager |
 | `x` | Cancel active download / Delete completed file from disk (2×) |
 | `X` | Cancel all downloads (2×) |
 | `j` / `k` or `↓` / `↑` | Move cursor between download items |

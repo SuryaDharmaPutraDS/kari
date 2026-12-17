@@ -110,8 +110,11 @@ func (m *modelImpl) startNextMangaDL() tea.Cmd {
 	if parent == nil {
 		parent = context.Background()
 	}
-	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(parent, mangaDLTimeout)
+	ctx, cancel := context.WithTimeout(parent, mangaDLTimeout)
+	m.mangaDLCancel = cancel
+	prog := &mangaDLProgress{}
+	m.mangaDLProg = prog
+	return tea.Batch(m.mangaDLTick(), func() tea.Msg {
 		defer cancel()
 		if svc == nil || client == nil {
 			return mangaDLDoneMsg{job: job, err: context.Canceled}
@@ -120,17 +123,25 @@ func (m *modelImpl) startNextMangaDL() tea.Cmd {
 		if err != nil {
 			return mangaDLDoneMsg{job: job, err: err}
 		}
-		path, err := mangadl.Save(ctx, root, job.series, job.chapter, pages, client.FetchBytes, nil)
+		prog.total.Store(int32(len(pages)))
+		path, err := mangadl.Save(ctx, root, job.series, job.chapter, pages, client.FetchBytes, func(done, total int) {
+			prog.done.Store(int32(done))
+			prog.total.Store(int32(total))
+		})
 		return mangaDLDoneMsg{job: job, path: path, err: err}
-	}
+	})
 }
 
 func (m *modelImpl) onMangaDLDone(msg mangaDLDoneMsg) (tea.Model, tea.Cmd) {
 	m.mangaDLActive = nil
+	m.mangaDLProg = nil
+	m.mangaDLCancel = nil
 	m.refreshMangaLibrary()
 	var status tea.Cmd
 	label := msg.job.series.Title + " " + msg.job.chapter.DisplayLabel()
-	if msg.err != nil {
+	if msg.err != nil && mangaDLCancelled(msg.err) && m.appCtx != nil && m.appCtx.Err() == nil {
+		status = m.setStatusTimed(statusInfo, "Cancelled saving "+label)
+	} else if msg.err != nil {
 		tuiLog.Warn("manga chapter save failed", "title", msg.job.series.Title, "chapter", msg.job.chapter.Number, "err", msg.err)
 		status = m.setStatusTimed(statusError, fmt.Sprintf("Could not save %s: %v", label, msg.err))
 	} else if len(m.mangaDLQueue) == 0 {

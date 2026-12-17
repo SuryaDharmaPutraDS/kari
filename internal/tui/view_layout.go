@@ -665,8 +665,9 @@ func (m *modelImpl) activeKeyBindingsWithDownloads(prepared *DownloadsData) []Ke
 			{Key: "D", Action: "download"},
 			{Key: "B", Action: "download 10"},
 			{Key: "0-9", Action: "go to ch"},
+			{Key: "d", Action: "downloads"},
 			{Key: "/", Action: "filter"},
-			{Key: "g/G", Action: "top/bottom"},
+			{Key: "H", Action: "home"},
 			{Key: "?", Action: "help"},
 			{Key: "esc", Action: "back"},
 		}
@@ -759,12 +760,13 @@ func (m *modelImpl) activeKeyBindingsWithDownloads(prepared *DownloadsData) []Ke
 				{Key: "enter", Action: "open folder"},
 				{Key: "x", Action: "cancel"},
 				{Key: "X", Action: "cancel all"},
+				{Key: "1-7", Action: "tab"},
 				{Key: "?", Action: "help"},
 				{Key: "esc", Action: "back"},
 			}
 		}
 
-		var bindings []KeyBinding
+		bindings := []KeyBinding{{Key: "1-7", Action: "tab"}}
 		if len(data.Active) > 0 || m.downloadPaused {
 			bindings = append(bindings, KeyBinding{Key: "p", Action: pAction})
 		}
@@ -776,6 +778,7 @@ func (m *modelImpl) activeKeyBindingsWithDownloads(prepared *DownloadsData) []Ke
 			bindings = append(bindings, KeyBinding{Key: "x", Action: "delete"})
 		}
 		bindings = append(bindings,
+			KeyBinding{Key: "H", Action: "home"},
 			KeyBinding{Key: "?", Action: "help"},
 			KeyBinding{Key: "esc", Action: "back"},
 		)
@@ -1023,9 +1026,11 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 	case viewDownloads:
 		screenName = "Downloads"
 		contextKeys = []KeyBinding{
-			{Key: "enter", Action: "play completed download"},
+			{Key: "1-7", Action: "tab: All / Anime / Manga / Movies / Series / Cartoon / Other"},
+			{Key: "tab ← →", Action: "next / previous tab"},
+			{Key: "enter", Action: "play completed download (manga: open chapters)"},
 			{Key: "p", Action: "pause / resume download"},
-			{Key: "o", Action: "open download folder"},
+			{Key: "o", Action: "open the tab's download folder"},
 			{Key: "x", Action: "cancel item / delete file (2×)"},
 			{Key: "X", Action: "cancel all downloads (2×)"},
 			{Key: "↑↓ j k", Action: "navigate items"},
@@ -1041,6 +1046,7 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 	globalKeys := []KeyBinding{
 		{Key: "esc", Action: "back / close"},
 		{Key: "?", Action: "help overlay"},
+		{Key: "H", Action: "home (from any screen)"},
 		{Key: "h", Action: "history"},
 		{Key: "s", Action: "settings"},
 		{Key: "d", Action: "downloads"},

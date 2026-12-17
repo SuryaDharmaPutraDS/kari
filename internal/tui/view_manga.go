@@ -36,6 +36,8 @@ func (m *modelImpl) updateChapters(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, m.queueMangaDownloads(m.selectedChapterIndex(), 1)
 		case keyMsg.String() == "B" && !m.chapterList.SettingFilter():
 			return m, m.queueMangaDownloads(m.selectedChapterIndex(), mangaDLBatch)
+		case keyMsg.String() == "d" && !m.chapterList.SettingFilter():
+			return m, m.openDownloads()
 		case keyMsg.String() == "f" && !m.chapterList.SettingFilter():
 			return m, m.toggleWatchlist(m.selectedSeries)
 		case key.Matches(keyMsg, m.keys.Select):

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"kari/internal/mangadl"
+
 	"github.com/charmbracelet/lipgloss"
 )
 
@@ -18,14 +20,18 @@ type ActiveDownload struct {
 	TotalSize  string  // e.g. "1.2 GB"
 	Queued     bool
 	Paused     bool
+	Category   string // category folder: anime, manga, movies, tv, ...
+	manga      int    // manga save: 1 = saving now, n+2 = queue[n]; 0 = video
 }
 
 // DoneDownload represents a successfully completed download.
 type DoneDownload struct {
-	Title   string
-	Quality string
-	Size    string // e.g. "3.05 GB"
-	Path    string
+	Title    string
+	Quality  string
+	Size     string // e.g. "3.05 GB"
+	Path     string
+	Category string          // category folder: anime, manga, movies, tv, ...
+	manga    *mangadl.Series // set for a saved manga series
 }
 
 // DownloadsData carries state needed to render the Downloads queue view.
@@ -33,6 +39,8 @@ type DownloadsData struct {
 	Active        []ActiveDownload
 	Done          []DoneDownload
 	SelectedIndex int
+	Tab           int   // index into downloadTabs
+	TabCounts     []int // items per tab, before filtering
 	Width         int
 	Height        int
 	Accent        lipgloss.AdaptiveColor
@@ -41,6 +49,10 @@ type DownloadsData struct {
 // RenderDownloadsScreen renders the Downloads screen per KARI_TUI_SPEC §4.8.
 func RenderDownloadsScreen(data DownloadsData) string {
 	st := NewStyles(data.Accent)
+	tabRow := renderDownloadsTabs(data, st)
+	if data.Height > 0 {
+		data.Height = max(3, data.Height-2)
+	}
 	titleW := data.Width - 56
 	if titleW < 20 {
 		titleW = 20
@@ -98,7 +110,7 @@ func RenderDownloadsScreen(data DownloadsData) string {
 		case activeHeader:
 			rows = append(rows, st.Dim.Render(fmt.Sprintf("Active · %d", len(data.Active))))
 		case activeEmpty:
-			rows = append(rows, "  "+st.Dim.Render("no active downloads"))
+			rows = append(rows, "  "+st.Dim.Render("no active downloads"+downloadsTabSuffix(data)))
 		case blank:
 			rows = append(rows, "")
 		case activeItem:
@@ -106,7 +118,7 @@ func RenderDownloadsScreen(data DownloadsData) string {
 		case doneHeader:
 			rows = append(rows, st.Dim.Render(fmt.Sprintf("Done · %d", len(data.Done))))
 		case doneEmpty:
-			rows = append(rows, "  "+st.Dim.Render("no completed downloads"))
+			rows = append(rows, "  "+st.Dim.Render("no completed downloads"+downloadsTabSuffix(data)))
 		case doneItem:
 			rows = append(rows, renderDoneDownload(data.Done[row.index], len(data.Active)+row.index == data.SelectedIndex, titleW, st))
 		}
@@ -114,10 +126,33 @@ func RenderDownloadsScreen(data DownloadsData) string {
 	if hint := windowHint(below, false, st); hint != "" {
 		rows = append(rows, hint)
 	}
+	rows = append([]string{tabRow, ""}, rows...)
 	if data.Height > 0 {
-		return strings.Join(padLines(rows, end-start+2), "\n")
+		return strings.Join(padLines(rows, end-start+4), "\n")
 	}
 	return strings.Join(rows, "\n")
+}
+
+// renderDownloadsTabs draws the category tabs with their item counts,
+// like the calendar's tab row.
+func renderDownloadsTabs(data DownloadsData, st Styles) string {
+	var b strings.Builder
+	for i, tab := range downloadTabs {
+		count := 0
+		if i < len(data.TabCounts) {
+			count = data.TabCounts[i]
+		}
+		text := fmt.Sprintf("%d %s %d", i+1, tab.Label, count)
+		if i > 0 {
+			b.WriteString(st.Dim.Render(" · "))
+		}
+		if i == data.Tab {
+			b.WriteString(st.Current.Render("[ " + text + " ]"))
+		} else {
+			b.WriteString(st.Dim.Render(text))
+		}
+	}
+	return truncate(b.String(), max(20, data.Width))
 }
 
 func renderActiveDownload(item ActiveDownload, isFocused bool, titleW int, data DownloadsData, st Styles) string {
@@ -166,4 +201,12 @@ func renderDoneDownload(item DoneDownload, isFocused bool, titleW int, st Styles
 		qualityStr = st.Current.Render(quality)
 	}
 	return fmt.Sprintf("%s%s  %s  %s %s", cursor, titleStr, qualityStr, st.Ok.Render("✓ "), st.Dim.Render(item.Size))
+}
+
+// downloadsTabSuffix names the tab in empty-list messages.
+func downloadsTabSuffix(data DownloadsData) string {
+	if data.Tab <= 0 || data.Tab >= len(downloadTabs) {
+		return ""
+	}
+	return " in " + downloadTabs[data.Tab].Label
 }

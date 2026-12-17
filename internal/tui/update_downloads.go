@@ -18,6 +18,10 @@ func (m *modelImpl) updateDownloads(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if keyMsg, ok := msg.(tea.KeyMsg); ok {
 		data := m.collectDownloadsData(m.width, m.height, m.currentAccent())
 		totalItems := len(data.Active) + len(data.Done)
+		if m.downloadsTabKey(keyMsg.String()) {
+			m.confirmStop = false
+			return m, m.mangaDLTick()
+		}
 
 		switch keyMsg.String() {
 		case "up", "k":
@@ -54,14 +58,15 @@ func (m *modelImpl) updateDownloads(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		case "enter":
 			if m.downloadsIndex < len(data.Active) {
-				if m.downloadService != nil {
-					openFolder(m.downloadService.OutputDir())
-				}
+				openFolder(m.downloadsFolder())
 				return m, nil
 			}
 			doneIdx := m.downloadsIndex - len(data.Active)
 			if doneIdx >= 0 && doneIdx < len(data.Done) {
 				item := data.Done[doneIdx]
+				if item.manga != nil {
+					return m.openSavedSeries(*item.manga)
+				}
 				if item.Path != "" && m.players != nil {
 					opID := m.newOpID()
 					m.playOpID = opID
@@ -74,9 +79,7 @@ func (m *modelImpl) updateDownloads(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		case "o", "O":
-			if m.downloadService != nil {
-				openFolder(m.downloadService.OutputDir())
-			}
+			openFolder(m.downloadsFolder())
 			return m, nil
 		case "p":
 			if !m.downloadPaused {
@@ -140,6 +143,9 @@ func (m *modelImpl) updateDownloads(msg tea.Msg) (tea.Model, tea.Cmd) {
 				prompt := "Press x again to cancel (partials are deleted)"
 				if m.downloadsIndex >= len(data.Active) {
 					prompt = "Press x again to delete file from disk"
+					if i := m.downloadsIndex - len(data.Active); i >= 0 && i < len(data.Done) && data.Done[i].manga != nil {
+						prompt = "Press x again to delete every saved chapter of " + data.Done[i].Title
+					}
 				}
 				m.setStatus(statusWarn, prompt)
 				return m, tea.Tick(time.Second*3, func(t time.Time) tea.Msg {
@@ -147,6 +153,16 @@ func (m *modelImpl) updateDownloads(msg tea.Msg) (tea.Model, tea.Cmd) {
 				})
 			}
 			m.confirmStop = false
+			if m.downloadsIndex < len(data.Active) && data.Active[m.downloadsIndex].manga != 0 {
+				return m, m.cancelMangaDownload(data.Active[m.downloadsIndex])
+			}
+			if doneIdx := m.downloadsIndex - len(data.Active); doneIdx >= 0 && doneIdx < len(data.Done) && data.Done[doneIdx].manga != nil {
+				cmd := m.deleteSavedManga(*data.Done[doneIdx].manga)
+				if m.downloadsIndex >= totalItems-1 && m.downloadsIndex > 0 {
+					m.downloadsIndex--
+				}
+				return m, cmd
+			}
 			if len(data.Active) > 0 && m.downloadsIndex < len(data.Active) {
 				item := data.Active[m.downloadsIndex]
 				if item.Queued {

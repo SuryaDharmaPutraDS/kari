@@ -678,6 +678,8 @@ func (m *modelImpl) updateMessage(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, spinnerCmd
 	case mangaDLDoneMsg:
 		return m.onMangaDLDone(msg)
+	case mangaDLTickMsg:
+		return m, m.onMangaDLTick()
 	case stripPageMsg:
 		return m.onStripPage(msg)
 	case stripFrameMsg:

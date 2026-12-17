@@ -841,7 +841,17 @@ func (m *modelImpl) collectDownloadsData(width, height int, accent lipgloss.Adap
 		})
 	}
 
-	active = append(active, m.activeDownloads...)
+	videoCategory := m.activeVideoCategory()
+	for i := range active {
+		active[i].Category = videoCategory
+	}
+	for _, a := range m.activeDownloads {
+		if a.Category == "" {
+			a.Category = videoCategory
+		}
+		active = append(active, a)
+	}
+	active = append(active, m.mangaActiveDownloads()...)
 
 	var done []DoneDownload
 	seenDone := make(map[string]bool)
@@ -849,8 +859,10 @@ func (m *modelImpl) collectDownloadsData(width, height int, accent lipgloss.Adap
 	diskDone := m.completedDownloads()
 
 	diskPathMap := make(map[string]string, len(diskDone))
+	diskCategory := make(map[string]string, len(diskDone))
 	for _, cd := range diskDone {
 		diskPathMap[cd.Title] = cd.Path
+		diskCategory[cd.Title] = cd.Category
 	}
 
 	for _, d := range m.doneDownloads {
@@ -862,6 +874,9 @@ func (m *modelImpl) collectDownloadsData(width, height int, accent lipgloss.Adap
 				d.Path = p
 			}
 		}
+		if d.Category == "" {
+			d.Category = diskCategory[d.Title]
+		}
 		done = append(done, d)
 		seenDone[d.Title] = true
 	}
@@ -871,18 +886,23 @@ func (m *modelImpl) collectDownloadsData(width, height int, accent lipgloss.Adap
 			continue
 		}
 		done = append(done, DoneDownload{
-			Title:   cd.Title,
-			Quality: "-",
-			Size:    cd.Size,
-			Path:    cd.Path,
+			Title:    cd.Title,
+			Quality:  "-",
+			Size:     cd.Size,
+			Path:     cd.Path,
+			Category: cd.Category,
 		})
 		seenDone[cd.Title] = true
 	}
+	done = append(done, m.mangaDoneDownloads()...)
+	active, done, counts := m.filterDownloads(active, done)
 
 	return DownloadsData{
 		Active:        active,
 		Done:          done,
 		SelectedIndex: m.downloadsIndex,
+		Tab:           m.downloadsTab,
+		TabCounts:     counts,
 		Width:         width,
 		Height:        height,
 		Accent:        accent,

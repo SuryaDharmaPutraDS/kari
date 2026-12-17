@@ -96,8 +96,8 @@ func defaultKeyMap() keyMap {
 			key.WithHelp("esc", "back"),
 		),
 		Home: key.NewBinding(
-			key.WithKeys("ctrl+h"),
-			key.WithHelp("ctrl+h", "home"),
+			key.WithKeys("H", "ctrl+h"),
+			key.WithHelp("H", "home"),
 		),
 		Quit: key.NewBinding(
 			key.WithKeys("q", "ctrl+c"),
@@ -112,7 +112,7 @@ func defaultKeyMap() keyMap {
 			key.WithHelp("r", "restart"),
 		),
 		History: key.NewBinding(
-			key.WithKeys("h", "H"),
+			key.WithKeys("h"),
 			key.WithHelp("h", "history"),
 		),
 		Settings: key.NewBinding(

@@ -239,16 +239,13 @@ func (m *modelImpl) handleGlobalKeys(msg tea.KeyMsg) (tea.Cmd, bool) {
 		}
 		return nil, false
 	case key.Matches(msg, m.keys.Home):
-		if m.activeView == viewPreview {
-			m.clearPreviewPoster()
+		if msg.String() == "H" && m.textEntryActive() {
+			return nil, false
 		}
-		m.activeView = viewSearch
-		m.backStack = nil
-		m.loading = false
-		m.cancelSubtitleAdds()
-		m.loadedSubtitlePaths = nil
-		m.hotAddPendingPath = ""
-		m.clearStatus()
+		if m.activeView == viewSettings && (m.audioPickerOpen || m.subtitlePickerOpen || m.providerPriorityOpen) {
+			return nil, false
+		}
+		m.goHome()
 		return nil, true
 	case msg.String() == "ctrl+p":
 		if m.queryInput.Focused() {

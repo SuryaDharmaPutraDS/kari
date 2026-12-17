@@ -719,9 +719,14 @@ type modelImpl struct {
 	// Offline manga: the save root (<download dir>/manga), the chapters
 	// waiting to be saved, the one being saved, and the saved library
 	// shown on the Manga dashboard.
-	mangaDLRoot      string
-	mangaDLQueue     []mangaDLJob
-	mangaDLActive    *mangaDLJob
+	mangaDLRoot    string
+	mangaDLQueue   []mangaDLJob
+	mangaDLActive  *mangaDLJob
+	mangaDLProg    *mangaDLProgress
+	mangaDLCancel  context.CancelFunc
+	mangaDLTicking bool
+	// downloadsTab is the Downloads screen's category tab (downloadTabs).
+	downloadsTab     int
 	mangaSaved       []mangadl.Series
 	mangaSavedLoaded bool
 	// Dashboard feeds fetched quietly once per session: new chapters for

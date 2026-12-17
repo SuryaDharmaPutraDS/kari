@@ -80,8 +80,7 @@ func (m *modelImpl) updateSearch(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return historyLoadedMsg{}
 				})
 			case keyMsg.String() == "d":
-				m.pushView(viewDownloads)
-				return m, nil
+				return m, m.openDownloads()
 			case keyMsg.String() == "s":
 				m.pushView(viewSettings)
 				return m, nil
@@ -159,8 +158,7 @@ func (m *modelImpl) updateSearch(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.resultsFilter = ""
 			m.refilterSeriesList()
 		case keyMsg.String() == "d":
-			m.pushView(viewDownloads)
-			return m, nil
+			return m, m.openDownloads()
 		case key.Matches(keyMsg, m.keys.Type):
 			cmd := m.cycleMode(keyMsg.Type == tea.KeyShiftTab)
 			return m, cmd
@@ -438,8 +436,7 @@ func (m *modelImpl) updatePreview(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case "d":
-		m.pushView(viewDownloads)
-		return m, nil
+		return m, m.openDownloads()
 
 	case "D":
 		sources := m.orderedPlaybackSources()

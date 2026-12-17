@@ -90,6 +90,9 @@ type CompletedDownload struct {
 	Title   string
 	Size    string
 	ModTime time.Time
+	// Category is the category folder the file sits in (anime, movies,
+	// tv, ...), or "" for files saved before category folders existed.
+	Category string
 }
 
 // CompletedDownloads scans the download directory for finished media files,
@@ -167,8 +170,10 @@ func (s *DownloadService) CompletedDownloads() []CompletedDownload {
 
 		slashRel := filepath.ToSlash(rel)
 		parts := strings.Split(slashRel, "/")
+		category := ""
 		if len(parts) > 2 && downloadCategories[parts[0]] {
 			// <category>/<series>/...: the series is the next folder.
+			category = parts[0]
 			parts = parts[1:]
 		}
 		origExt := filepath.Ext(entry.Name())
@@ -182,10 +187,11 @@ func (s *DownloadService) CompletedDownloads() []CompletedDownload {
 		}
 
 		completed = append(completed, CompletedDownload{
-			Path:    path,
-			Title:   title,
-			Size:    formatDiskFileSize(info.Size()),
-			ModTime: info.ModTime(),
+			Path:     path,
+			Title:    title,
+			Size:     formatDiskFileSize(info.Size()),
+			ModTime:  info.ModTime(),
+			Category: category,
 		})
 		return nil
 	})

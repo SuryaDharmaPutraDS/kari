@@ -244,8 +244,7 @@ func (m *modelImpl) updateEpisodes(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return m.startBatchDownload()
 				}
 			case keyMsg.String() == "d":
-				m.pushView(viewDownloads)
-				return m, nil
+				return m, m.openDownloads()
 			case keyMsg.String() == "a":
 				return m.toggleAnimeAudio()
 			}
