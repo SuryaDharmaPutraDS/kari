@@ -327,6 +327,7 @@ func NewModel(ctx context.Context, initialQuery string, registry *provider.Regis
 		model.readerRTL = s.MangaRightToLeft
 		model.readerVertical = s.MangaVertical
 		model.stripScale = s.MangaStripWidth
+		model.readerZoom = s.MangaPageZoom
 		model.disableAnimeSubtitles = s.DisableAnimeSubtitles
 		if model.subtitleService != nil {
 			model.subtitleService.SetDisableAnimeSubtitles(model.disableAnimeSubtitles)

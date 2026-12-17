@@ -64,6 +64,9 @@ type Data struct {
 	// MangaStripWidth scales the vertical reader's page width in percent
 	// of the default (0 means 100).
 	MangaStripWidth int `json:"manga_strip_width,omitempty"`
+	// MangaPageZoom zooms the page-mode reader in percent of the page
+	// fitted to the screen (40-300, 0 = 100).
+	MangaPageZoom int `json:"manga_page_zoom,omitempty"`
 	// AccentColor is a hex color string or preset name; "auto" adapts per content mode.
 	AccentColor string `json:"accent_color"`
 	// SkipProvider determines which service resolves OP/ED/recap/preview skip

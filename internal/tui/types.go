@@ -374,6 +374,9 @@ type readerPageMsg struct {
 	render  string
 	opID    int
 	err     error
+	zoom    int        // page-mode zoom percent the page was rendered at
+	pan     float64    // vertical pan the page was rendered at
+	view    pageZoomed // how the zoomed page fits the screen
 }
 
 // historyProjection caches the sorted/filtered history rows between frames.
@@ -738,6 +741,16 @@ type modelImpl struct {
 	// stripScale is the vertical reader's width in percent of the
 	// default; 0 means 100. Changed with + / - and remembered.
 	stripScale int
+	// Page-mode zoom: readerZoom is the percent of the fitted page
+	// (0 = 100), readerPanY which band of a zoomed-in page shows
+	// (0 top, 1 bottom). readerRenderZoom is the zoom the cached renders
+	// were made at, readerRenderPan/readerRenderView each cached page's
+	// pan and fit.
+	readerZoom       int
+	readerPanY       float64
+	readerRenderZoom int
+	readerRenderPan  map[int]float64
+	readerRenderView map[int]pageZoomed
 	// readerInFlight / readerLoadFailed track page-mode renders so load
 	// all never fetches a page twice or retries a dead one forever.
 	readerInFlight   map[int]bool

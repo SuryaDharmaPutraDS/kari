@@ -616,6 +616,7 @@ func (m *modelImpl) saveSettings() {
 		MangaRightToLeft:            m.readerRTL,
 		MangaVertical:               m.readerVertical,
 		MangaStripWidth:             m.stripScale,
+		MangaPageZoom:               m.readerZoom,
 		AccentColor:                 accentSetting,
 		SkipProvider:                skipProvider,
 		AutoSkipIntro:               m.autoSkipIntro,

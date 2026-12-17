@@ -377,6 +377,9 @@ func (m *modelImpl) clearReader() {
 	m.readerRelisted = false
 	m.readerResumePage = -1
 	m.readerLoadAll = false
+	m.readerPanY = 0
+	m.readerRenderPan = nil
+	m.readerRenderView = nil
 	m.resetStrip()
 	m.clearPresence()
 }
@@ -402,6 +405,15 @@ func (m *modelImpl) markMangaPageViewed(idx int) {
 // gotoReaderPage moves to page idx, rendering it (and prefetching ahead)
 // when not already cached.
 func (m *modelImpl) gotoReaderPage(idx int) tea.Cmd {
+	pan := 0.0
+	if len(m.pages) > 0 && min(max(0, idx), len(m.pages)-1) == m.readerPage {
+		pan = m.readerPanY // re-showing the same page keeps its scroll
+	}
+	return m.gotoReaderPageAt(idx, pan)
+}
+
+// gotoReaderPageAt is gotoReaderPage showing a zoomed-in page at pan.
+func (m *modelImpl) gotoReaderPageAt(idx int, pan float64) tea.Cmd {
 	if len(m.pages) == 0 {
 		return nil
 	}
@@ -416,15 +428,18 @@ func (m *modelImpl) gotoReaderPage(idx int) tea.Cmd {
 	}
 	idx = min(max(0, idx), len(m.pages)-1)
 	m.readerPage = idx
+	m.readerPanY = pan
 	m.readerEdge = 0
 	m.readerUnavailable = false
 	cols, rows := m.readerDims()
-	if cols != m.readerCols || rows != m.readerRows {
+	if cols != m.readerCols || rows != m.readerRows || (m.readerRenderZoom != 0 && m.readerRenderZoom != m.readerZoomPct()) {
 		m.readerRender = make(map[int]string)
 		m.readerInFlight = make(map[int]bool)
 		m.readerLoadFailed = make(map[int]bool)
 		m.readerCols, m.readerRows = cols, rows
 	}
+	m.readerRenderZoom = m.readerZoomPct()
+	m.dropStalePan(idx)
 	if m.readerInFlight == nil {
 		m.readerInFlight = make(map[int]bool)
 		m.readerLoadFailed = make(map[int]bool)
@@ -561,6 +576,11 @@ func (m *modelImpl) triggerMangaScrobble() {
 func (m *modelImpl) readerPageCmd(opID, idx, cols, rows, termCols, termRows int) tea.Cmd {
 	page := m.pages[idx]
 	chapter := m.chapterIndex
+	zoom := m.readerZoomPct()
+	pan := 0.0
+	if idx == m.readerPage {
+		pan = m.readerPanY
+	}
 	return func() tea.Msg {
 		if m.mangaClient == nil || m.effectiveImgProtocol() == termimg.ProtocolNone {
 			return readerPageMsg{chapter: chapter, index: idx, cols: cols, rows: rows, opID: opID, err: context.Canceled}
@@ -571,8 +591,9 @@ func (m *modelImpl) readerPageCmd(opID, idx, cols, rows, termCols, termRows int)
 		if err != nil {
 			return readerPageMsg{chapter: chapter, index: idx, cols: cols, rows: rows, opID: opID, err: err}
 		}
-		rendered, err := termimg.RenderPage(img, m.effectiveImgProtocol(), cols, rows, kittyReaderImageID, termCols, termRows)
-		return readerPageMsg{chapter: chapter, index: idx, cols: cols, rows: rows, render: rendered, opID: opID, err: err}
+		rendered, view, err := termimg.RenderPageZoom(img, m.effectiveImgProtocol(), cols, rows, zoom, pan, kittyReaderImageID, termCols, termRows)
+		return readerPageMsg{chapter: chapter, index: idx, cols: cols, rows: rows, render: rendered, opID: opID, err: err,
+			zoom: zoom, pan: pan, view: pageZoomed{cropped: view.Cropped, visible: view.Visible}}
 	}
 }
 
@@ -583,6 +604,9 @@ func (m *modelImpl) onReaderPage(msg readerPageMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if msg.cols != m.readerCols || msg.rows != m.readerRows {
+		return m, nil
+	}
+	if (msg.zoom != 0 && msg.zoom != m.readerZoomPct()) || (msg.index == m.readerPage && msg.pan != m.readerPanY) {
 		return m, nil
 	}
 	if msg.err != nil {
@@ -618,6 +642,7 @@ func (m *modelImpl) onReaderPage(msg readerPageMsg) (tea.Model, tea.Cmd) {
 	}
 	delete(m.readerInFlight, msg.index)
 	m.readerRender[msg.index] = msg.render
+	m.noteReaderRender(msg)
 	if m.readerLoadAll {
 		cmds := m.readerLoadAllCmds()
 		if msg.index == m.readerPage {

@@ -121,7 +121,9 @@ Saved chapters show `⤓`, open from the archive without network, and are listed
 | `v` | Toggle vertical (webtoon) mode: pages stack and scroll continuously (remembered) |
 | Mouse wheel, `↓` / `↑`, `j` / `k` | Vertical mode: scroll down / up |
 | `Space` / `PgDn`, `PgUp` | Vertical mode: one screen down / up |
-| `+` / `-` | Vertical mode: wider / narrower pages (remembered) |
+| `+` / `-` | Zoom in / out, 40–300% (vertical mode: wider / narrower pages); remembered |
+| `0` | Reset zoom / page width to 100% |
+| `↓` / `↑`, `j` / `k` on a zoomed-in page | Scroll within the page; at its edge, turn to the next / previous page |
 | `→` / `←` | Vertical mode: jump to the next / previous page |
 | Scroll past the last page, pause, scroll again | Vertical mode: continue into the next chapter |
 | `g` / `G` | First / last page |

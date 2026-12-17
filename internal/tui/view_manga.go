@@ -190,6 +190,12 @@ func (m *modelImpl) updateReader(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if !ok {
 		return m, nil
 	}
+	if keyMsg.String() == "0" && m.readerJump == "" {
+		if m.readerVertical {
+			return m, m.resetStrip100()
+		}
+		return m, m.zoomReader(0)
+	}
 	if handled, cmd := m.handleReaderJump(keyMsg); handled {
 		return m, cmd
 	}
@@ -206,6 +212,9 @@ func (m *modelImpl) updateReader(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if handled, mdl, cmd := m.updateReaderStrip(keyMsg); handled {
 			return mdl, cmd
 		}
+	}
+	if handled, mdl, cmd := m.readerZoomKey(keyMsg.String()); handled {
+		return mdl, cmd
 	}
 	switch {
 	case keyMsg.String() == "r":

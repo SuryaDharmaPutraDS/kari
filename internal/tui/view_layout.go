@@ -1019,7 +1019,9 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 			{Key: "b", Action: "bookmark this page (shown on the Manga home screen)"},
 			{Key: "scroll ↑↓ j k", Action: "vertical mode: scroll down / up"},
 			{Key: "space pgdn", Action: "vertical mode: one screen down"},
-			{Key: "+ / -", Action: "vertical mode: wider / narrower pages"},
+			{Key: "+ / -", Action: "zoom in / out (vertical mode: wider / narrower pages)"},
+			{Key: "0", Action: "reset zoom to 100%"},
+			{Key: "↑↓ j k", Action: "zoomed-in page: scroll the page, then turn it"},
 			{Key: "g / G", Action: "first / last page"},
 			{Key: "esc", Action: "exit reader"},
 		}
