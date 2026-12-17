@@ -24,6 +24,15 @@ type Release struct {
 	TotalEpisodes int                  `json:"total_episodes,omitempty"`
 	Description   string               `json:"description,omitempty"`
 	Rating        float64              `json:"rating,omitempty"`
+	// Format is AniList's media format (TV, MOVIE, ONA, ...) for anime
+	// releases; empty for other sources.
+	Format string `json:"format,omitempty"`
+}
+
+// IsMovie reports whether the release is a film: a premiere from the movie
+// calendar, or an anime whose AniList format is MOVIE.
+func (r Release) IsMovie() bool {
+	return r.Mode == provider.ModeMovies || r.Format == "MOVIE"
 }
 
 // WatchStatus classifies the viewer's progress relative to a scheduled release.
@@ -59,6 +68,8 @@ const (
 	FilterAll FilterMode = "all"
 	// FilterAnime displays only anime releases.
 	FilterAnime FilterMode = "anime"
+	// FilterMovies displays only film premieres, anime films included.
+	FilterMovies FilterMode = "movies"
 	// FilterSeries displays only TV series releases.
 	FilterSeries FilterMode = "series"
 	// FilterWatching displays only shows present in the user's watch history.

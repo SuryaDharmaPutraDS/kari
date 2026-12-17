@@ -44,7 +44,7 @@ func calendarKeyHints() []KeyBinding {
 		{Key: "/", Action: "search"},
 		{Key: "r", Action: "refresh"},
 		{Key: "esc", Action: "back"},
-		{Key: "1-4", Action: "jump scope"},
+		{Key: "1-5", Action: "anime/movies/series/watching/all"},
 		{Key: "g/G", Action: "top/bottom"},
 		{Key: "pgup/pgdn", Action: "page"},
 	}
@@ -113,25 +113,53 @@ func calendarEmptyMessage(data CalendarData, day calendar.DaySchedule) string {
 	if data.FilterQuery != "" {
 		return fmt.Sprintf("No releases matching %q on %s.", data.FilterQuery, day.DayName)
 	}
-	if data.Filter == calendar.FilterWatching {
+	switch data.Filter {
+	case calendar.FilterWatching:
 		return fmt.Sprintf("None of the shows you're watching air on %s.", day.DayName)
+	case calendar.FilterMovies:
+		return fmt.Sprintf("No film premieres on %s. ←/→ for another day.", day.DayName)
+	case calendar.FilterAnime:
+		return fmt.Sprintf("No anime airs on %s.", day.DayName)
+	case calendar.FilterSeries:
+		return fmt.Sprintf("No TV episodes air on %s.", day.DayName)
 	}
 	return "No scheduled releases for this day."
 }
 
-// renderCalendarNav mirrors renderHistoryNavigation: one pill for the active
-// day and one for the active scope instead of a row of every option.
+// calendarTabs is the calendar's scope order: one tab per kind of release
+// (anime, films, TV series), then the shows you follow, then everything.
+// Keys 1-5 jump to these in order.
+var calendarTabs = []calendar.FilterMode{
+	calendar.FilterAnime,
+	calendar.FilterMovies,
+	calendar.FilterSeries,
+	calendar.FilterWatching,
+	calendar.FilterAll,
+}
+
+// renderCalendarNav draws the active day pill followed by every scope as
+// its own tab with that day's count, so anime, films and series read as
+// separate calendars instead of one mixed list behind a single pill.
 func renderCalendarNav(data CalendarData, st Styles) string {
 	day := data.Schedule.Days[data.DayIndex]
 	dateLabel := day.ShortDayName + " " + day.Date.Format("Jan 02")
 	if day.IsToday {
 		dateLabel += " ●"
 	}
-	nav := st.ActiveTab.Render("[ " + dateLabel + " ]")
+	nav := st.ActiveTab.Render("[ "+dateLabel+" ]") + "   "
 
-	scope, count := calendarScopeLabel(day.Releases, data.Filter)
-	nav += st.Dim.Render("   Scope  ") +
-		st.Current.Render(fmt.Sprintf("[ %s · %d ]", scope, count))
+	for i, tab := range calendarTabs {
+		label, count := calendarScopeLabel(day.Releases, tab)
+		text := fmt.Sprintf("%s %d", label, count)
+		if i > 0 {
+			nav += st.Dim.Render(" · ")
+		}
+		if tab == data.Filter {
+			nav += st.Current.Render("[ " + text + " ]")
+		} else {
+			nav += st.Dim.Render(text)
+		}
+	}
 
 	if data.Filtering {
 		query := strings.TrimSpace(data.FilterQuery)
@@ -149,13 +177,16 @@ func renderCalendarNav(data CalendarData, st Styles) string {
 }
 
 func calendarScopeLabel(items []calendar.ReleaseItem, filter calendar.FilterMode) (string, int) {
-	var anime, series, watching int
+	var anime, movies, series, watching int
 	for _, item := range items {
 		switch item.Release.Mode {
 		case provider.ModeAnime:
 			anime++
 		case provider.ModeTV:
 			series++
+		}
+		if item.Release.IsMovie() {
+			movies++
 		}
 		if item.InHistory {
 			watching++
@@ -165,6 +196,8 @@ func calendarScopeLabel(items []calendar.ReleaseItem, filter calendar.FilterMode
 	switch filter {
 	case calendar.FilterAnime:
 		return "Anime", anime
+	case calendar.FilterMovies:
+		return "Movies", movies
 	case calendar.FilterSeries:
 		return "Series", series
 	case calendar.FilterWatching:
@@ -203,6 +236,11 @@ func renderCalendarRow(item calendar.ReleaseItem, isSelected bool, width int, st
 	}
 
 	timeStr := st.Dim.Render(item.Release.AiringAt.Local().Format("15:04"))
+	if item.Release.Mode == provider.ModeMovies {
+		// Film premieres carry a date only; a 00:00 time would read as
+		// a midnight broadcast.
+		timeStr = st.Dim.Render("film ")
+	}
 	epStr := st.Dim.Render(fmt.Sprintf("%*s", calendarEpisodeColumnWidth, calendarEpisodeCode(item.Release)))
 	chip := renderStatusChip(item, st)
 
@@ -225,6 +263,12 @@ func renderCalendarRow(item calendar.ReleaseItem, isSelected bool, width int, st
 }
 
 func calendarEpisodeCode(rel calendar.Release) string {
+	if rel.Mode == provider.ModeMovies {
+		return "Movie"
+	}
+	if rel.Format == "MOVIE" {
+		return "Film"
+	}
 	return calendarEpisodeLabel(rel.Mode, rel.Season, rel.Episode)
 }
 
@@ -266,14 +310,23 @@ func renderCalendarDetails(item calendar.ReleaseItem, data CalendarData, width, 
 	b.WriteString(truncate(epInfo, width))
 	b.WriteString("\n\n")
 
-	air := rel.AiringAt.Local().Format("Mon 02 Jan 15:04")
-	if rel.AiringAt.After(data.Now) {
-		remaining := rel.AiringAt.Sub(data.Now).Round(time.Minute)
-		air += fmt.Sprintf(" · in %dh %dm", int(remaining.Hours()), int(remaining.Minutes())%60)
+	if rel.Mode == provider.ModeMovies {
+		// Films premiere on a date, not at a broadcast time.
+		air := rel.AiringAt.Local().Format("Mon 02 Jan")
+		if rel.Rating > 0 {
+			air += fmt.Sprintf(" · TMDB %.1f", rel.Rating)
+		}
+		b.WriteString(st.Dim.Render("Premiere: " + truncate(air, width)))
 	} else {
-		air += " · aired"
+		air := rel.AiringAt.Local().Format("Mon 02 Jan 15:04")
+		if rel.AiringAt.After(data.Now) {
+			remaining := rel.AiringAt.Sub(data.Now).Round(time.Minute)
+			air += fmt.Sprintf(" · in %dh %dm", int(remaining.Hours()), int(remaining.Minutes())%60)
+		} else {
+			air += " · aired"
+		}
+		b.WriteString(st.Dim.Render("Broadcast: " + truncate(air, width)))
 	}
-	b.WriteString(st.Dim.Render("Broadcast: " + truncate(air, width)))
 	b.WriteString("\n\n")
 
 	b.WriteString(st.Wordmark.Render("PROGRESS"))
@@ -282,7 +335,20 @@ func renderCalendarDetails(item calendar.ReleaseItem, data CalendarData, width, 
 	b.WriteString(rule)
 	b.WriteString("\n")
 
-	if item.InHistory {
+	if rel.Mode == provider.ModeMovies {
+		b.WriteString(st.Dim.Render("Status:       "))
+		switch {
+		case item.Status == calendar.StatusUpToDate:
+			b.WriteString(st.Ok.Render("Watched"))
+		case item.InHistory:
+			b.WriteString(st.Current.Render("In history"))
+		default:
+			b.WriteString("Not watched")
+		}
+		b.WriteString("\n\n")
+		b.WriteString(st.Current.Render("▶ Enter to search & play"))
+		b.WriteString("\n")
+	} else if item.InHistory {
 		b.WriteString(st.Dim.Render("Status:       "))
 		b.WriteString(st.Current.Render("Watching"))
 		b.WriteString("\n")
@@ -344,6 +410,10 @@ func filterReleases(releases []calendar.ReleaseItem, filter calendar.FilterMode,
 		switch filter {
 		case calendar.FilterAnime:
 			if item.Release.Mode != provider.ModeAnime {
+				continue
+			}
+		case calendar.FilterMovies:
+			if !item.Release.IsMovie() {
 				continue
 			}
 		case calendar.FilterSeries:

@@ -210,23 +210,8 @@ func (m *modelImpl) updateCalendar(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.cycleCalendarFilter(true)
 		return m, nil
 
-	case keyMsg.String() == "1":
-		m.calendarFilter = calendar.FilterAll
-		m.calendarReleaseIndex = 0
-		return m, nil
-
-	case keyMsg.String() == "2":
-		m.calendarFilter = calendar.FilterAnime
-		m.calendarReleaseIndex = 0
-		return m, nil
-
-	case keyMsg.String() == "3":
-		m.calendarFilter = calendar.FilterSeries
-		m.calendarReleaseIndex = 0
-		return m, nil
-
-	case keyMsg.String() == "4":
-		m.calendarFilter = calendar.FilterWatching
+	case len(keyMsg.String()) == 1 && keyMsg.String() >= "1" && keyMsg.String() <= "5":
+		m.calendarFilter = calendarTabs[keyMsg.String()[0]-'1']
 		m.calendarReleaseIndex = 0
 		return m, nil
 
@@ -251,12 +236,7 @@ func (m *modelImpl) updateCalendar(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *modelImpl) cycleCalendarFilter(reverse bool) {
-	filters := []calendar.FilterMode{
-		calendar.FilterAll,
-		calendar.FilterAnime,
-		calendar.FilterSeries,
-		calendar.FilterWatching,
-	}
+	filters := calendarTabs
 
 	currentIdx := 0
 	for i, f := range filters {
@@ -334,7 +314,7 @@ func (m *modelImpl) syncCalendarPoster() tea.Cmd {
 
 func (m *modelImpl) collectCalendarData(width, height int, accent lipgloss.AdaptiveColor) CalendarData {
 	if m.calendarFilter == "" {
-		m.calendarFilter = calendar.FilterAll
+		m.calendarFilter = calendar.FilterAnime
 	}
 
 	detailHeight := calendarDetailBodyHeight(height)

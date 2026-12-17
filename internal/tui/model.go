@@ -207,7 +207,7 @@ func NewModel(ctx context.Context, initialQuery string, registry *provider.Regis
 		anilistClient:   anilistClient,
 		appCtx:          ctx,
 		calendarClient:  calendarClient,
-		calendarFilter:  calendar.FilterAll,
+		calendarFilter:  calendar.FilterAnime,
 		appVersion:      appVersion,
 		appCommit:       appCommit,
 		activeView:      viewSearch,

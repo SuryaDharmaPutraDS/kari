@@ -98,9 +98,10 @@ func (c *Client) FetchWeekReleases(ctx context.Context, weekStart time.Time, for
 	var wg sync.WaitGroup
 	var animeReleases []Release
 	var seriesReleases []Release
-	var animeErr, seriesErr error
+	var movieReleases []Release
+	var animeErr, seriesErr, movieErr error
 
-	wg.Add(2)
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
 		animeReleases, animeErr = c.FetchAnimeWeek(ctx, weekStart, weekEnd)
@@ -117,15 +118,24 @@ func (c *Client) FetchWeekReleases(ctx context.Context, weekStart time.Time, for
 		}
 	}()
 
+	go func() {
+		defer wg.Done()
+		movieReleases, movieErr = c.FetchMoviesWeek(ctx, weekStart, 7)
+		if movieErr != nil {
+			calLog.Warn("failed to fetch movie schedule", "err", movieErr)
+		}
+	}()
+
 	wg.Wait()
 
-	if animeErr != nil && seriesErr != nil {
-		return nil, fmt.Errorf("calendar: failed to fetch releases: anime: %w, series: %w", animeErr, seriesErr)
+	if animeErr != nil && seriesErr != nil && movieErr != nil {
+		return nil, fmt.Errorf("calendar: failed to fetch releases: anime: %w, series: %w, movies: %w", animeErr, seriesErr, movieErr)
 	}
 
-	combined := make([]Release, 0, len(animeReleases)+len(seriesReleases))
+	combined := make([]Release, 0, len(animeReleases)+len(seriesReleases)+len(movieReleases))
 	combined = append(combined, animeReleases...)
 	combined = append(combined, seriesReleases...)
+	combined = append(combined, movieReleases...)
 
 	sort.Slice(combined, func(i, j int) bool {
 		if combined[i].AiringAt.Equal(combined[j].AiringAt) {
@@ -310,6 +320,7 @@ query ($airingAt_greater: Int, $airingAt_lesser: Int, $page: Int, $perPage: Int)
 				TotalEpisodes: item.Media.Episodes,
 				Description:   cleanDescription(item.Media.Description),
 				Rating:        rating,
+				Format:        item.Media.Format,
 			})
 		}
 

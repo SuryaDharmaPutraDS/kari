@@ -101,6 +101,7 @@ func newTestCalendarModel(t *testing.T) *modelImpl {
 func TestRenderCalendarScreen(t *testing.T) {
 	m := newTestCalendarModel(t)
 	accent := lipgloss.AdaptiveColor{Light: "#7AA2F7", Dark: "#7AA2F7"}
+	m.calendarFilter = calendar.FilterAll
 	data := m.collectCalendarData(120, 30, accent)
 
 	rendered := RenderCalendarScreen(data)
@@ -157,11 +158,11 @@ func TestCalendar_Navigation(t *testing.T) {
 		t.Errorf("calendarDayIndex = %d, want %d", m.calendarDayIndex, origDay)
 	}
 
-	// 6. Tab cycles filter
+	// 6. Tab cycles filter: the calendar opens on Anime, then Movies
 	mdl, _ = m.updateCalendar(tea.KeyMsg{Type: tea.KeyTab})
 	m = mdl.(*modelImpl)
-	if m.calendarFilter != calendar.FilterAnime {
-		t.Errorf("calendarFilter = %v, want FilterAnime", m.calendarFilter)
+	if m.calendarFilter != calendar.FilterMovies {
+		t.Errorf("calendarFilter = %v, want FilterMovies", m.calendarFilter)
 	}
 
 	// 7. '4' jumps to FilterWatching
@@ -171,11 +172,16 @@ func TestCalendar_Navigation(t *testing.T) {
 		t.Errorf("calendarFilter = %v, want FilterWatching", m.calendarFilter)
 	}
 
-	// 8. '1' jumps back to FilterAll
-	mdl, _ = m.updateCalendar(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'1'}})
+	// 8. '5' jumps to FilterAll, '1' back to FilterAnime
+	mdl, _ = m.updateCalendar(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'5'}})
 	m = mdl.(*modelImpl)
 	if m.calendarFilter != calendar.FilterAll {
 		t.Errorf("calendarFilter = %v, want FilterAll", m.calendarFilter)
+	}
+	mdl, _ = m.updateCalendar(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'1'}})
+	m = mdl.(*modelImpl)
+	if m.calendarFilter != calendar.FilterAnime {
+		t.Errorf("calendarFilter = %v, want FilterAnime", m.calendarFilter)
 	}
 }
 
@@ -375,10 +381,11 @@ func TestCalendar_CenteredScroll(t *testing.T) {
 	}
 }
 
-func TestCalendar_NavShowsOnlyActiveDayAndScope(t *testing.T) {
+func TestCalendar_NavShowsEveryScopeAsTab(t *testing.T) {
 	m := newTestCalendarModel(t)
 	accent := lipgloss.AdaptiveColor{Light: "#7AA2F7", Dark: "#7AA2F7"}
-	data := m.collectCalendarData(120, 30, accent)
+	m.calendarFilter = calendar.FilterAll
+	data := m.collectCalendarData(140, 30, accent)
 
 	rendered := RenderCalendarScreen(data)
 	day := data.Schedule.Days[data.DayIndex]
@@ -386,10 +393,14 @@ func TestCalendar_NavShowsOnlyActiveDayAndScope(t *testing.T) {
 	if !strings.Contains(rendered, "[ "+dateLabel+" ● ]") {
 		t.Errorf("expected the selected day pill, got:\n%s", rendered)
 	}
-	if !strings.Contains(rendered, "[ All · 3 ]") {
-		t.Errorf("expected the active scope pill with its count, got:\n%s", rendered)
+	if !strings.Contains(rendered, "[ All 3 ]") {
+		t.Errorf("expected the active tab with its count, got:\n%s", rendered)
 	}
-
+	for _, tab := range []string{"Anime 2", "Movies 0", "Series 1", "Watching "} {
+		if !strings.Contains(rendered, tab) {
+			t.Errorf("expected tab %q in the nav, got:\n%s", tab, rendered)
+		}
+	}
 	for _, other := range data.Schedule.Days {
 		if other.IsToday {
 			continue
@@ -398,16 +409,50 @@ func TestCalendar_NavShowsOnlyActiveDayAndScope(t *testing.T) {
 			t.Errorf("unselected day %q should not be listed, got:\n%s", other.ShortDayName, rendered)
 		}
 	}
-	for _, scope := range []string{"Anime (", "Series (", "Watching ("} {
-		if strings.Contains(rendered, scope) {
-			t.Errorf("inactive scope %q should not be listed, got:\n%s", scope, rendered)
-		}
-	}
 
 	m.calendarFilter = calendar.FilterAnime
-	rendered = RenderCalendarScreen(m.collectCalendarData(120, 30, accent))
-	if !strings.Contains(rendered, "[ Anime · 2 ]") {
-		t.Errorf("expected the scope pill to follow the active filter, got:\n%s", rendered)
+	rendered = RenderCalendarScreen(m.collectCalendarData(140, 30, accent))
+	if !strings.Contains(rendered, "[ Anime 2 ]") {
+		t.Errorf("expected the active tab to follow the filter, got:\n%s", rendered)
+	}
+	if strings.Contains(rendered, "Severance") {
+		t.Errorf("series should not show on the Anime tab, got:\n%s", rendered)
+	}
+}
+
+func TestCalendar_MoviesTab(t *testing.T) {
+	now := time.Now()
+	weekStart := calendar.StartOfWeek(now)
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local).UTC()
+	releases := []calendar.Release{
+		{ID: "tmdb-movie:1", Title: "Dune: Part Three", Mode: provider.ModeMovies, AiringAt: today, TMDBID: 1, Rating: 7.9},
+		{ID: "anilist:9:1", Title: "Chainsaw Man: Reze Arc", Mode: provider.ModeAnime, Format: "MOVIE", Episode: 1, AiringAt: now},
+		{ID: "anilist:10:3", Title: "Frieren", Mode: provider.ModeAnime, Format: "TV", Episode: 3, AiringAt: now},
+	}
+	sched := calendar.BuildWeeklySchedule(releases, nil, weekStart, now)
+	var day calendar.DaySchedule
+	dayIdx := 0
+	for i, d := range sched.Days {
+		if d.IsToday {
+			day, dayIdx = d, i
+		}
+	}
+	got := filterReleases(day.Releases, calendar.FilterMovies, "")
+	if len(got) != 2 {
+		t.Fatalf("movies tab = %d releases, want 2 (premiere + anime film)", len(got))
+	}
+	accent := lipgloss.AdaptiveColor{Light: "#7AA2F7", Dark: "#7AA2F7"}
+	out := RenderCalendarScreen(CalendarData{
+		Schedule: sched, DayIndex: dayIdx, Filter: calendar.FilterMovies,
+		Width: 140, Height: 30, Accent: accent, Now: now,
+	})
+	for _, want := range []string{"[ Movies 2 ]", "Dune: Part Three", "Movie", "Premiere:", "Chainsaw Man"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("movies tab missing %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "Frieren") {
+		t.Errorf("TV anime should not be on the movies tab:\n%s", out)
 	}
 }
 
@@ -478,7 +523,7 @@ func TestCalendar_KeyHintsHaveSingleSource(t *testing.T) {
 	}
 
 	help := m.renderHelpOverlayContent(120, m.currentAccent())
-	if !strings.Contains(help, "jump scope") {
+	if !strings.Contains(help, "anime/movies/series/watching/all") {
 		t.Errorf("expected help overlay to use the shared binding list, got:\n%s", help)
 	}
 }

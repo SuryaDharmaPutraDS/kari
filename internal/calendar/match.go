@@ -82,6 +82,9 @@ func buildReleaseItem(rel Release, matched []history.Entry, now time.Time) Relea
 		}
 	}
 
+	if rel.Mode == provider.ModeMovies {
+		return buildMovieReleaseItem(rel, matched)
+	}
 	if rel.Mode == provider.ModeAnime {
 		return buildAnimeReleaseItem(rel, matched, now)
 	}
@@ -117,6 +120,20 @@ func buildAnimeReleaseItem(rel Release, matched []history.Entry, now time.Time) 
 	item.NextEpisode = maxWatched + 1
 	item.UnwatchedCount = rel.Episode - maxWatched
 	item.Status = behindOrNew(item.UnwatchedCount, rel, now)
+	return item
+}
+
+// buildMovieReleaseItem marks a premiering film the viewer already has in
+// history: watched to the end reads as up to date, anything else just as
+// in history. Films have no episodes, so Enter always searches.
+func buildMovieReleaseItem(rel Release, matched []history.Entry) ReleaseItem {
+	item := ReleaseItem{Release: rel, InHistory: true, Status: StatusNotStarted}
+	for _, e := range matched {
+		if e.Complete || e.PercentComplete >= model.CompletionThreshold {
+			item.Status = StatusUpToDate
+			break
+		}
+	}
 	return item
 }
 
