@@ -105,6 +105,7 @@ User preferences configured via the in-app Settings screen (`s`) are persisted t
 | `preferred_player` | string | Target media player binary name (`"mpv"`, `"iina"`, `"vlc"`). | `""` (auto) |
 | `autoplay` | bool | Automatically start the next episode upon current episode completion. | `false` |
 | `disable_images` | bool | Disable in-terminal poster art and manga image rendering. | `false` |
+| `manga_rtl` | bool | Read manga right-to-left: `←` / `h` turn to the next page. Toggle with `r` in the reader. | `false` |
 | `accent_color` | string | UI accent color: `"auto"` (adapts to active mode), hex (`"#7aa2f7"`), or preset. | `"auto"` |
 | `skip_provider` | string | Skip resolution engine: `"hybrid"`, `"skipdb"`, `"introdb"`, `"anime-skip"`, `"aniskip"`, `"off"`. | `"hybrid"` |
 | `auto_skip_intro` | bool | Automatically jump past opening sequences without waiting for confirmation. | `false` |
@@ -143,6 +144,7 @@ In **Anime** mode a preferred language also narrows the playback candidates: whe
 | `~/.config/kari/kari.log` | Rotating application runtime log file (10 MB cap). |
 | `~/.config/kari/tokens/` | OAuth credentials for AniList (`anilist.json`) and Trakt (`trakt.json`). |
 | `~/.config/kari/cache/posters/` | Downloaded cover and poster artwork cache. |
+| `~/.config/kari/library.json` | Watchlist and recent searches per mode. |
 | `~/.config/kari/cache/manga/pages/` | Prefetched manga chapter pages for in-terminal reader. |
 | `~/.config/kari/cache/subtitles/` | Downloaded OpenSubtitles sidecar files. |
 | `/usr/local/share/man/man1/kari.1` | Installed Unix man page (`man kari`). |

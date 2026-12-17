@@ -32,6 +32,22 @@ All keybindings are active inside the Kari TUI. Context-sensitive keys are avail
 | `h` | Open Watch History |
 | `s` | Open Settings |
 | `d` | Open Downloads screen |
+| `f` | Save / unsave the highlighted title to the watchlist (results, episodes, chapters, preview) |
+
+---
+
+## Home Dashboard
+
+Shown under the search box when there is something for the current mode:
+**Continue watching / reading**, **Airing today** (Anime & TV), **Watchlist**
+and **Recent searches**.
+
+| Key | Action |
+| --- | --- |
+| `↓` (from an empty search box), `j` / `k` | Move through dashboard rows |
+| `↑` on the first row | Back to the search box |
+| `Enter` | Resume / open the row (saved titles and recent searches run a search) |
+| `Delete`, `Backspace` | Remove a watchlist title or recent search |
 
 ---
 
@@ -75,10 +91,14 @@ All keybindings are active inside the Kari TUI. Context-sensitive keys are avail
 
 | Key | Action |
 | --- | --- |
-| `l`, `→`, `PgDn` | Next page |
-| `h`, `←`, `PgUp` | Previous page |
-| `n` | Next chapter |
-| `p` | Previous chapter |
+| `l`, `→`, `Space`, `↓`, `PgDn` | Next page (`←` / `h` in right-to-left mode) |
+| `h`, `←`, `↑`, `PgUp` | Previous page (`→` / `l` in right-to-left mode) |
+| Next page on the last page, twice | Continue into the next chapter (same for previous) |
+| `n` / `]` | Next chapter |
+| `p` / `[` | Previous chapter |
+| `0`–`9`, then `Enter` | Go to page number (`Esc` cancels) |
+| `r` | Toggle right-to-left reading (remembered) |
+| `g` / `G` | First / last page |
 | `Esc` | Exit reader and return to chapter list |
 
 ---

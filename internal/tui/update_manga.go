@@ -395,6 +395,7 @@ func (m *modelImpl) gotoReaderPage(idx int) tea.Cmd {
 	}
 	idx = min(max(0, idx), len(m.pages)-1)
 	m.readerPage = idx
+	m.readerEdge = 0
 	m.readerUnavailable = false
 	cols, rows := m.readerDims()
 	if cols != m.readerCols || rows != m.readerRows {
@@ -608,5 +609,7 @@ func (m *modelImpl) stepReaderChapter(delta int) (tea.Model, tea.Cmd) {
 	}
 	m.autoAdvance = 0
 	m.fallbackTried = false
+	m.readerEdge = 0
+	m.readerJump = ""
 	return m.selectChapter(next)
 }

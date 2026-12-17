@@ -71,6 +71,9 @@ func (m *modelImpl) updateEpisodes(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
+		if !m.selectMode && keyMsg.String() == "f" {
+			return m, m.toggleWatchlist(m.selectedSeries)
+		}
 		if m.selectMode {
 			switch {
 			case keyMsg.String() == " " || keyMsg.String() == "space" || key.Matches(keyMsg, m.keys.ToggleSelect):

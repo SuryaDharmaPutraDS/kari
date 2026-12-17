@@ -44,13 +44,18 @@ func (m *modelImpl) completedDownloads() []service.CompletedDownload {
 	return m.completedDownloadsCache
 }
 
-func (m *modelImpl) collectSearchData(width int, accent lipgloss.AdaptiveColor) SearchData {
+func (m *modelImpl) collectSearchData(width, height int, accent lipgloss.AdaptiveColor) SearchData {
 	inputView := "› search " + strings.ToLower(string(m.appMode)) + "…"
 	if m.queryInput.Focused() {
 		inputView = m.queryInput.View()
 	}
+	sections := m.dashboardSections()
+	m.clampDashIndex(len(dashboardFlat(sections)))
 
 	return SearchData{
+		Height:       height,
+		Sections:     sections,
+		DashCursor:   m.dashIndex,
 		Modes:        m.modes,
 		ActiveMode:   m.appMode,
 		InputView:    inputView,

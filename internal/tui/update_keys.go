@@ -48,6 +48,10 @@ func (m *modelImpl) handleGlobalKeys(msg tea.KeyMsg) (tea.Cmd, bool) {
 			return nil, true
 		}
 	}
+	if m.activeView == viewReader && m.readerJump != "" && msg.String() == "esc" {
+		m.readerJump = ""
+		return nil, true
+	}
 	if !key.Matches(msg, m.keys.Quit) {
 		m.confirmQuit = false
 	}
@@ -607,6 +611,7 @@ func (m *modelImpl) saveSettings() {
 		PreferredPlayer:             m.selectedPlayerName(),
 		Autoplay:                    m.autoplay,
 		DisableImages:               !m.imagesEnabled,
+		MangaRightToLeft:            m.readerRTL,
 		AccentColor:                 accentSetting,
 		SkipProvider:                skipProvider,
 		AutoSkipIntro:               m.autoSkipIntro,
@@ -664,6 +669,7 @@ func (m *modelImpl) switchToMode(target provider.ContentType) tea.Cmd {
 
 	m.clearStatus()
 	m.resetScrollGate()
+	m.dashIndex = -1
 	oldMode := m.appMode
 	m.appMode = target
 	m.updateQueryPlaceholder()

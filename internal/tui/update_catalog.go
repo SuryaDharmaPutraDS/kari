@@ -47,6 +47,8 @@ func (m *modelImpl) onSearchDone(msg searchDoneMsg) (tea.Model, tea.Cmd) {
 	m.allSeriesResults = msg.results
 	m.usedQuery = msg.usedQuery
 	m.seriesResults = append([]provider.SearchResult(nil), msg.results...)
+	m.recordRecentSearch(m.searchQuery, len(msg.results))
+	m.dashIndex = -1
 	if m.appMode == provider.ModeLive {
 		m.searchIndex = 0
 		m.liveUpdatedAt = time.Now()

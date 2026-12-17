@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/bubbles/key"
@@ -16,6 +17,8 @@ func (m *modelImpl) updateChapters(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		switch {
+		case keyMsg.String() == "f" && !m.chapterList.SettingFilter():
+			return m, m.toggleWatchlist(m.selectedSeries)
 		case key.Matches(keyMsg, m.keys.Select):
 			m.autoAdvance = 0
 			m.fallbackTried = false
@@ -90,7 +93,7 @@ func (m *modelImpl) renderReaderFullscreen() string {
 	}
 
 	header := padBG(readerBGStyle.Render(shorten(title+" · "+chapter, width)), width)
-	footerText := fmt.Sprintf("%s · ←/→ pages · n/p chapters · esc back", pageInfo)
+	footerText := fmt.Sprintf("%s · %s", pageInfo, m.readerFooterHint())
 	if m.showHelp {
 		footerText = "? / esc close help"
 	}
@@ -149,21 +152,149 @@ func padBG(row string, width int) string {
 
 // updateReader handles page-turning and chapter-stepping keys.
 func (m *modelImpl) updateReader(msg tea.Msg) (tea.Model, tea.Cmd) {
-	if keyMsg, ok := msg.(tea.KeyMsg); ok {
-		switch {
-		case key.Matches(keyMsg, m.keys.ReaderNext), keyMsg.String() == "down":
-			return m, m.gotoReaderPage(m.readerPage + 1)
-		case key.Matches(keyMsg, m.keys.ReaderPrev), keyMsg.String() == "up":
-			return m, m.gotoReaderPage(m.readerPage - 1)
-		case key.Matches(keyMsg, m.keys.ReaderNextChapter):
-			return m.stepReaderChapter(1)
-		case key.Matches(keyMsg, m.keys.ReaderPrevChapter):
-			return m.stepReaderChapter(-1)
-		case key.Matches(keyMsg, m.keys.Top):
-			return m, m.gotoReaderPage(0)
-		case key.Matches(keyMsg, m.keys.Bottom):
-			return m, m.gotoReaderPage(len(m.pages) - 1)
+	keyMsg, ok := msg.(tea.KeyMsg)
+	if !ok {
+		return m, nil
+	}
+	if handled, cmd := m.handleReaderJump(keyMsg); handled {
+		return m, cmd
+	}
+	switch {
+	case keyMsg.String() == "r":
+		m.readerRTL = !m.readerRTL
+		m.saveSettings()
+		if m.readerRTL {
+			return m, m.setStatusTimed(statusInfo, "Right-to-left: ← turns to the next page")
 		}
+		return m, m.setStatusTimed(statusInfo, "Left-to-right: → turns to the next page")
+	case key.Matches(keyMsg, m.keys.ReaderNextChapter), keyMsg.String() == "]":
+		return m.stepReaderChapter(1)
+	case key.Matches(keyMsg, m.keys.ReaderPrevChapter), keyMsg.String() == "[":
+		return m.stepReaderChapter(-1)
+	case key.Matches(keyMsg, m.keys.Top):
+		return m, m.gotoReaderPage(0)
+	case key.Matches(keyMsg, m.keys.Bottom):
+		return m, m.gotoReaderPage(len(m.pages) - 1)
+	}
+	if step := m.readerStep(keyMsg); step != 0 {
+		return m.turnReaderPage(step)
 	}
 	return m, nil
+}
+
+// readerStep maps a key to a page direction: +1 forward, -1 back, 0 for
+// keys that do not turn pages. Only the horizontal keys follow the reading
+// direction; space, ↓ and PgDn always read forward.
+func (m *modelImpl) readerStep(keyMsg tea.KeyMsg) int {
+	switch keyMsg.String() {
+	case " ", "space", "down", "pgdown":
+		return 1
+	case "up", "pgup":
+		return -1
+	}
+	step := 0
+	switch {
+	case key.Matches(keyMsg, m.keys.ReaderNext):
+		step = 1
+	case key.Matches(keyMsg, m.keys.ReaderPrev):
+		step = -1
+	}
+	if m.readerRTL {
+		step = -step
+	}
+	return step
+}
+
+// turnReaderPage moves one page in direction step. At either end of the
+// chapter the first turn only arms readerEdge; a second turn the same way
+// opens the neighbouring chapter, so reading flows on without n / p.
+func (m *modelImpl) turnReaderPage(step int) (tea.Model, tea.Cmd) {
+	if len(m.pages) == 0 {
+		return m, nil
+	}
+	target := m.readerPage + step
+	if target >= 0 && target < len(m.pages) {
+		return m, m.gotoReaderPage(target)
+	}
+	if m.readerEdge == step {
+		m.readerEdge = 0
+		return m.stepReaderChapter(step)
+	}
+	next := m.chapterIndex + step
+	if next < 0 || next >= len(m.chapters) {
+		if step > 0 {
+			return m, m.setStatusTimed(statusInfo, "Last chapter reached")
+		}
+		return m, m.setStatusTimed(statusInfo, "This is the first chapter")
+	}
+	m.readerEdge = step
+	return m, nil
+}
+
+// handleReaderJump collects typed digits and jumps on Enter. Esc is
+// handled in handleGlobalKeys, which runs first and would otherwise treat
+// it as "leave the reader".
+func (m *modelImpl) handleReaderJump(keyMsg tea.KeyMsg) (bool, tea.Cmd) {
+	s := keyMsg.String()
+	if len(s) == 1 && s[0] >= '0' && s[0] <= '9' {
+		if len(m.readerJump) < 4 && (m.readerJump != "" || s != "0") {
+			m.readerJump += s
+		}
+		return true, nil
+	}
+	if m.readerJump == "" {
+		return false, nil
+	}
+	switch s {
+	case "enter":
+		page, err := strconv.Atoi(m.readerJump)
+		m.readerJump = ""
+		if err != nil || page < 1 || page > len(m.pages) {
+			return true, m.setStatusTimed(statusWarn, fmt.Sprintf("No page %d in this chapter", page))
+		}
+		return true, m.gotoReaderPage(page - 1)
+	case "backspace":
+		m.readerJump = m.readerJump[:len(m.readerJump)-1]
+		return true, nil
+	}
+	return false, nil
+}
+
+// readerFooterHint describes the reader's current mode in the footer:
+// a status message, a pending page jump, an armed chapter crossing, or the
+// page keys.
+func (m *modelImpl) readerFooterHint() string {
+	switch {
+	case m.statusText != "" && m.readerJump == "" && m.readerEdge == 0:
+		// The reader bypasses the app chrome, so the status line would
+		// otherwise never be seen here.
+		return m.statusText
+	case m.readerJump != "":
+		return fmt.Sprintf("go to page %s_ · enter jump · esc cancel", m.readerJump)
+	case m.readerEdge > 0:
+		return fmt.Sprintf("end of chapter · %s again for next chapter", m.readerForwardKey())
+	case m.readerEdge < 0:
+		return fmt.Sprintf("start of chapter · %s again for previous chapter", m.readerBackKey())
+	}
+	direction := "LTR"
+	if m.readerRTL {
+		direction = "RTL"
+	}
+	return fmt.Sprintf("%s/%s pages · [ ] chapters · 0-9 go to · r %s · esc back", m.readerBackKey(), m.readerForwardKey(), direction)
+}
+
+// readerForwardKey and readerBackKey name the arrow that turns forward /
+// back under the current reading direction.
+func (m *modelImpl) readerForwardKey() string {
+	if m.readerRTL {
+		return "←"
+	}
+	return "→"
+}
+
+func (m *modelImpl) readerBackKey() string {
+	if m.readerRTL {
+		return "→"
+	}
+	return "←"
 }

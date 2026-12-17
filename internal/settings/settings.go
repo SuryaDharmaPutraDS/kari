@@ -55,6 +55,9 @@ type Data struct {
 	// DisableImages defaults to false (zero value) so image rendering stays
 	// on for both fresh configs and existing settings.json files.
 	DisableImages bool `json:"disable_images"`
+	// MangaRightToLeft makes ← / h turn to the next manga page, matching
+	// right-to-left reading order.
+	MangaRightToLeft bool `json:"manga_rtl,omitempty"`
 	// AccentColor is a hex color string or preset name; "auto" adapts per content mode.
 	AccentColor string `json:"accent_color"`
 	// SkipProvider determines which service resolves OP/ED/recap/preview skip

@@ -811,7 +811,7 @@ func (m *modelImpl) renderScreenBodyWithDownloads(dims Dims, accent lipgloss.Ada
 			return RenderResultsScreen(m.collectResultsData(dims.ContentWidth, dims.BodyHeight, accent))
 		}
 		// Render Search Home view
-		return RenderSearchScreen(m.collectSearchData(dims.ContentWidth, accent))
+		return RenderSearchScreen(m.collectSearchData(dims.ContentWidth, dims.BodyHeight, accent))
 
 	case viewEpisodes:
 		return RenderEpisodesScreen(m.collectEpisodesData(dims.ContentWidth, dims.BodyHeight, accent))
@@ -877,12 +877,16 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 				{Key: "tab/⇧tab", Action: "cycle mode"},
 				{Key: "space", Action: "new search"},
 				{Key: "/", Action: "filter results"},
+				{Key: "f", Action: "save / unsave to watchlist"},
 				{Key: "d", Action: "downloads"},
 			}
 		} else {
 			screenName = "Search"
 			contextKeys = []KeyBinding{
 				{Key: "space/enter", Action: "focus search"},
+				{Key: "↓ / j k", Action: "move through the dashboard"},
+				{Key: "enter", Action: "open dashboard row"},
+				{Key: "del", Action: "remove saved title / recent search"},
 				{Key: "tab/⇧tab", Action: "cycle mode"},
 				{Key: "1..9", Action: "jump to mode"},
 				{Key: "h", Action: "history"},
@@ -904,6 +908,7 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 			{Key: "enter", Action: "open source preview"},
 			{Key: "space", Action: "toggle select mode"},
 			{Key: "m", Action: "toggle watched"},
+			{Key: "f", Action: "save / unsave to watchlist"},
 			{Key: "[ ]", Action: "switch season tabs"},
 			{Key: "/ / ctrl+f", Action: "filter by title or number"},
 			{Key: "g / G", Action: "first / last episode"},
@@ -923,6 +928,7 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 			{Key: "↑↓ j k", Action: "choose playback source"},
 			{Key: "g / G", Action: "top / lowest source"},
 			{Key: "m", Action: "toggle watched"},
+			{Key: "f", Action: "save / unsave to watchlist"},
 			{Key: "n / ]", Action: "next episode"},
 			{Key: "p / [", Action: "previous episode"},
 			{Key: "D", Action: "download selected source"},
@@ -972,6 +978,7 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 			{Key: "enter", Action: "open / read chapter"},
 			{Key: "↑↓ j k", Action: "navigate chapters"},
 			{Key: "/", Action: "filter chapters"},
+			{Key: "f", Action: "save / unsave to watchlist"},
 			{Key: "g / G", Action: "first / last chapter"},
 			{Key: "pgup / pgdn", Action: "page up / down"},
 			{Key: "ctrl+u / ctrl+d", Action: "half page scroll"},
@@ -980,9 +987,12 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 	case viewReader:
 		screenName = "Reader"
 		contextKeys = []KeyBinding{
-			{Key: "←→ h l", Action: "previous / next page"},
-			{Key: "space", Action: "next page"},
-			{Key: "[ ]", Action: "previous / next chapter"},
+			{Key: "←→ h l", Action: "previous / next page (flipped in RTL)"},
+			{Key: "space ↓", Action: "next page"},
+			{Key: "→ at last page", Action: "again: next chapter"},
+			{Key: "[ ] / p n", Action: "previous / next chapter"},
+			{Key: "0-9 enter", Action: "go to page number"},
+			{Key: "r", Action: "toggle right-to-left reading"},
 			{Key: "g / G", Action: "first / last page"},
 			{Key: "esc", Action: "exit reader"},
 		}

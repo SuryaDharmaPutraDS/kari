@@ -26,6 +26,14 @@ func (m *modelImpl) updateSearch(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.queryInput.Blur()
 				m.clearStatus()
 				return m, nil
+			case "down":
+				// ↓ from an empty search box steps into the dashboard.
+				if len(m.seriesResults) == 0 && strings.TrimSpace(m.queryInput.Value()) == "" &&
+					len(dashboardFlat(m.dashboardSections())) > 0 {
+					m.queryInput.Blur()
+					m.dashIndex = 0
+					return m, nil
+				}
 			}
 		}
 		var cmd tea.Cmd
@@ -47,6 +55,9 @@ func (m *modelImpl) updateSearch(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// If results are empty (Search Home screen)
 	if len(m.seriesResults) == 0 {
 		if keyMsg, ok := msg.(tea.KeyMsg); ok {
+			if handled, mdl, cmd := m.updateDashboardKeys(keyMsg); handled {
+				return mdl, cmd
+			}
 			switch {
 			case keyMsg.String() == "enter":
 				if m.modeFeatures().AllowEmptyQuery {
@@ -56,6 +67,7 @@ func (m *modelImpl) updateSearch(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.setStatus(statusInfo, "")
 				return m, textinput.Blink
 			case keyMsg.String() == "space" || key.Matches(keyMsg, m.keys.Search):
+				m.dashIndex = -1
 				m.queryInput.SetValue("")
 				m.queryInput.Focus()
 				m.setStatus(statusInfo, "")
@@ -127,6 +139,11 @@ func (m *modelImpl) updateSearch(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		switch {
+		case keyMsg.String() == "f" && !m.seriesList.SettingFilter():
+			if idx := m.selectedSeriesIndex(); idx >= 0 && idx < len(m.seriesResults) {
+				return m, m.toggleWatchlist(&m.seriesResults[idx])
+			}
+			return m, nil
 		case key.Matches(keyMsg, m.keys.Select) || keyMsg.String() == "enter":
 			return m.selectSeries(m.selectedSeriesIndex())
 		case keyMsg.String() == " " || keyMsg.String() == "space" || key.Matches(keyMsg, m.keys.Search):
@@ -221,6 +238,8 @@ func (m *modelImpl) updatePreview(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	switch keyMsg.String() {
+	case "f":
+		return m, m.toggleWatchlist(m.selectedSeries)
 	case "enter":
 		if !m.mediaReady() {
 			if m.loadInFlight() {

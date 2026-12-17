@@ -16,6 +16,7 @@ import (
 	"kari/internal/calendar"
 	"kari/internal/filter"
 	"kari/internal/history"
+	"kari/internal/library"
 	"kari/internal/logging"
 	"kari/internal/manga"
 	"kari/internal/model"
@@ -42,6 +43,8 @@ type ModelOptions struct {
 	// StartupAddonLoader rebuilds a previously validated addon without probing
 	// playback endpoints.
 	StartupAddonLoader func(context.Context, string) (provider.Provider, error)
+	// Library holds the watchlist and recent searches; nil disables both.
+	Library *library.Store
 }
 
 // NewModel wires every dependency into the TUI root model. This signature
@@ -253,7 +256,9 @@ func NewModel(ctx context.Context, initialQuery string, registry *provider.Regis
 	if len(options) > 0 {
 		model.addonManifestTester = options[0].AddonManifestTester
 		model.startupAddonLoader = options[0].StartupAddonLoader
+		model.library = options[0].Library
 	}
+	model.dashIndex = -1
 	model.selectedPlayer = model.defaultPlayerIndex()
 	if downloadService != nil {
 		job, err := downloadService.PendingJob()
@@ -318,6 +323,7 @@ func NewModel(ctx context.Context, initialQuery string, registry *provider.Regis
 		}
 		model.autoplay = s.Autoplay
 		model.imagesEnabled = !s.DisableImages
+		model.readerRTL = s.MangaRightToLeft
 		model.disableAnimeSubtitles = s.DisableAnimeSubtitles
 		if model.subtitleService != nil {
 			model.subtitleService.SetDisableAnimeSubtitles(model.disableAnimeSubtitles)
@@ -392,6 +398,9 @@ func (m *modelImpl) Init() tea.Cmd {
 		cmds = append(cmds, m.clearStatusAfter(statusClearDuration(m.statusType)))
 	}
 	cmds = append(cmds, m.checkForUpdateCmd())
+	if cmd := m.dashAiringCmd(); cmd != nil {
+		cmds = append(cmds, cmd)
+	}
 	// Pull tracker state into local history on startup if enabled.
 	if m.startupSync {
 		if cmd := m.autoHistoryImportCmd(); cmd != nil {
@@ -500,6 +509,9 @@ func (m *modelImpl) updateMessage(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case startupAddonLoadedMsg:
 		mdl, cmd := m.updateSettings(msg)
 		return mdl, tea.Batch(spinnerCmd, cmd)
+	case dashAiringMsg:
+		m.onDashAiring(msg)
+		return m, spinnerCmd
 	case calendarLoadedMsg:
 		mdl, cmd := m.onCalendarLoaded(msg)
 		return mdl, tea.Batch(spinnerCmd, cmd)

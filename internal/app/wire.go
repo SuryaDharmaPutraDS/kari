@@ -15,6 +15,7 @@ import (
 	"kari/internal/history"
 	"kari/internal/httpclient"
 	"kari/internal/introdb"
+	"kari/internal/library"
 	"kari/internal/logging"
 	"kari/internal/manga"
 	"kari/internal/player"
@@ -48,6 +49,7 @@ type dependencies struct {
 	subtitleService *service.SubtitleService
 	historyStore    *history.Store
 	historyErr      error
+	libraryStore    *library.Store
 	traktClient     *scrobble.TraktClient
 	anilistClient   *scrobble.AniListClient
 	posterClient    *poster.Client
@@ -64,6 +66,13 @@ func newDependencies(cfg *config.Config, saved *settings.Data, configDir string)
 	d.historyStore, d.historyErr = history.NewStore(histPath)
 	if d.historyErr != nil {
 		logging.Error("history store init failed; continuing without history", "err", d.historyErr)
+	}
+
+	libPath := filepath.Join(configDir, "library.json")
+	if store, err := library.Open(libPath); err != nil {
+		logging.Error("library init failed; watchlist and recent searches disabled", "err", err)
+	} else {
+		d.libraryStore = store
 	}
 
 	d.keyPool = tmdb.NewKeyPool(cfg.TMDBAPIKeys)
@@ -179,6 +188,7 @@ func newTUIModel(ctx context.Context, d *dependencies, query string, saved *sett
 		d.anilistClient, d.posterClient, d.presenceClient, d.calendarClient,
 		Version, Commit, tui.ModelOptions{
 			Settings: saved,
+			Library:  d.libraryStore,
 			AddonManifestTester: func(ctx context.Context, manifestURL string) (provider.Provider, error) {
 				return defaults.LoadStremioAddon(ctx, manifestURL, d.keyPool)
 			},

@@ -14,6 +14,7 @@ import (
 	"kari/internal/calendar"
 	"kari/internal/filter"
 	"kari/internal/history"
+	"kari/internal/library"
 	"kari/internal/manga"
 	"kari/internal/model"
 	"kari/internal/player"
@@ -687,6 +688,27 @@ type modelImpl struct {
 	readerCols        int
 	readerRows        int
 	readerUnavailable bool
+	// library is the watchlist + recent-search store; nil when the file
+	// could not be opened, in which case both features stay hidden.
+	library *library.Store
+	// dashIndex is the highlighted row of the Home dashboard, or -1 when
+	// none is (search box focused, or nothing chosen yet). Enter on -1
+	// keeps the old Home behavior.
+	dashIndex int
+	// dashAiring caches today's releases for the dashboard, fetched once
+	// quietly at startup; dashAiringLoaded stops repeat fetches.
+	dashAiring       []calendar.ReleaseItem
+	dashAiringLoaded bool
+	// readerRTL flips the horizontal page keys for right-to-left manga:
+	// ← / h turn forward. Vertical and paging keys keep their meaning.
+	readerRTL bool
+	// readerJump holds digits typed in the reader; Enter jumps to that
+	// page number and Esc discards it.
+	readerJump string
+	// readerEdge is +1 / -1 after a page turn hit the last / first page.
+	// The next turn the same way crosses into the neighbouring chapter,
+	// so a single stray key press never skips a chapter.
+	readerEdge int
 	// autoAdvance counts consecutive automatic skips over chapters whose
 	// uploads were removed, bounded by maxAutoAdvance. Reset on every
 	// manual chapter pick so only dead runs chain.
