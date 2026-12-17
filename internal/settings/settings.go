@@ -61,6 +61,9 @@ type Data struct {
 	// MangaVertical opens the manga reader in continuous vertical
 	// (webtoon) mode: pages stack top to bottom and scroll by rows.
 	MangaVertical bool `json:"manga_vertical,omitempty"`
+	// MangaStripWidth scales the vertical reader's page width in percent
+	// of the default (0 means 100).
+	MangaStripWidth int `json:"manga_strip_width,omitempty"`
 	// AccentColor is a hex color string or preset name; "auto" adapts per content mode.
 	AccentColor string `json:"accent_color"`
 	// SkipProvider determines which service resolves OP/ED/recap/preview skip

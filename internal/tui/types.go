@@ -709,6 +709,9 @@ type modelImpl struct {
 	// current chapter is fetched (a few at a time) and kept, instead of
 	// only a small window around the current page. Reset per chapter.
 	readerLoadAll bool
+	// stripScale is the vertical reader's width in percent of the
+	// default; 0 means 100. Changed with + / - and remembered.
+	stripScale int
 	// readerInFlight / readerLoadFailed track page-mode renders so load
 	// all never fetches a page twice or retries a dead one forever.
 	readerInFlight   map[int]bool

@@ -1007,6 +1007,7 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 			{Key: "a", Action: "load every page of the chapter now"},
 			{Key: "scroll ↑↓ j k", Action: "vertical mode: scroll down / up"},
 			{Key: "space pgdn", Action: "vertical mode: one screen down"},
+			{Key: "+ / -", Action: "vertical mode: wider / narrower pages"},
 			{Key: "g / G", Action: "first / last page"},
 			{Key: "esc", Action: "exit reader"},
 		}

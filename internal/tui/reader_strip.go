@@ -71,8 +71,39 @@ func stripSlotID(i int) uint32 { return kittyStripImageBase + uint32(i) }
 func (m *modelImpl) stripColsFor() int {
 	boxW, boxH := m.readerDims()
 	cw, ch := termimg.CellSize(m.width, m.height)
-	cols := int(float64(boxH) * float64(ch) / float64(cw) * 0.9)
-	return min(boxW, max(min(40, boxW), cols))
+	cols := int(float64(boxH) * float64(ch) / float64(cw) * 0.9 * float64(m.stripScalePct()) / 100)
+	return min(boxW, max(min(20, boxW), cols))
+}
+
+const (
+	stripScaleMin  = 40
+	stripScaleMax  = 300
+	stripScaleStep = 10
+)
+
+func (m *modelImpl) stripScalePct() int {
+	if m.stripScale <= 0 {
+		return 100
+	}
+	return min(stripScaleMax, max(stripScaleMin, m.stripScale))
+}
+
+// zoomStrip widens (+) or narrows (-) the vertical reader's pages,
+// keeping the current page at the top, and remembers the width.
+func (m *modelImpl) zoomStrip(dir int) tea.Cmd {
+	before := m.stripColsFor()
+	pct := min(stripScaleMax, max(stripScaleMin, m.stripScalePct()+dir*stripScaleStep))
+	m.stripScale = pct
+	m.saveSettings()
+	after := m.stripColsFor()
+	status := m.setStatusTimed(statusInfo, fmt.Sprintf("Page width %d%%", pct))
+	if after == before {
+		if boxW, _ := m.readerDims(); dir > 0 && after >= boxW {
+			status = m.setStatusTimed(statusInfo, "Pages already fill the terminal width")
+		}
+		return status
+	}
+	return tea.Batch(status, m.stripGotoPage(m.readerPage))
 }
 
 // resetStrip drops every vertical-reader page and frame and bumps its op
@@ -502,6 +533,10 @@ func (m *modelImpl) updateReaderStrip(keyMsg tea.KeyMsg) (bool, tea.Model, tea.C
 	case "pgup", "ctrl+u":
 		mdl, cmd := m.stripScroll(-pageStep)
 		return true, mdl, cmd
+	case "+", "=":
+		return true, m, m.zoomStrip(1)
+	case "-", "_":
+		return true, m, m.zoomStrip(-1)
 	case "right", "l":
 		return true, m, m.stripGotoPage(m.readerPage + 1)
 	case "left", "h":

@@ -304,7 +304,7 @@ func (m *modelImpl) readerFooterHint() string {
 		if m.readerEdge < 0 {
 			return "start of chapter · scroll up again for previous chapter"
 		}
-		return "scroll/↑↓ read · space screen · [ ] chapter · a load all · v page mode · esc back"
+		return "scroll/↑↓ read · space screen · +/- width · [ ] chapter · a load all · v page mode · esc back"
 	}
 	direction := "LTR"
 	if m.readerRTL {

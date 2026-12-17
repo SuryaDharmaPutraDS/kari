@@ -102,6 +102,7 @@ and **Recent searches**.
 | `v` | Toggle vertical (webtoon) mode: pages stack and scroll continuously (remembered) |
 | Mouse wheel, `↓` / `↑`, `j` / `k` | Vertical mode: scroll down / up |
 | `Space` / `PgDn`, `PgUp` | Vertical mode: one screen down / up |
+| `+` / `-` | Vertical mode: wider / narrower pages (remembered) |
 | `→` / `←` | Vertical mode: jump to the next / previous page |
 | Scroll past the last page, pause, scroll again | Vertical mode: continue into the next chapter |
 | `g` / `G` | First / last page |

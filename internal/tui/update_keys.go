@@ -613,6 +613,7 @@ func (m *modelImpl) saveSettings() {
 		DisableImages:               !m.imagesEnabled,
 		MangaRightToLeft:            m.readerRTL,
 		MangaVertical:               m.readerVertical,
+		MangaStripWidth:             m.stripScale,
 		AccentColor:                 accentSetting,
 		SkipProvider:                skipProvider,
 		AutoSkipIntro:               m.autoSkipIntro,

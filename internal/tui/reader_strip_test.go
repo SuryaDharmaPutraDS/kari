@@ -167,3 +167,17 @@ func TestStripKittyFrameUsesSlots(t *testing.T) {
 		t.Error("frame should show the loading placeholder")
 	}
 }
+
+func TestStripZoomChangesWidth(t *testing.T) {
+	m := stripTestModel(t)
+	before := m.stripCols
+	pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("-")})
+	if m.stripCols >= before || m.stripScale != 90 {
+		t.Fatalf("- should narrow pages: cols %d -> %d, scale %d", before, m.stripCols, m.stripScale)
+	}
+	pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("+")})
+	pressKey(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("+")})
+	if m.stripCols <= before {
+		t.Fatalf("+ should widen pages: %d -> %d", before, m.stripCols)
+	}
+}
