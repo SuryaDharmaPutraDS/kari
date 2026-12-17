@@ -355,11 +355,14 @@ func (m *modelImpl) clearReader() {
 	m.readerOpID = m.newOpID()
 	m.readerPage = 0
 	m.readerRender = make(map[int]string)
+	m.readerInFlight = make(map[int]bool)
+	m.readerLoadFailed = make(map[int]bool)
 	m.readerCols = 0
 	m.readerRows = 0
 	m.readerUnavailable = false
 	m.readerRelisted = false
 	m.readerResumePage = -1
+	m.readerLoadAll = false
 	m.resetStrip()
 	m.clearPresence()
 }
@@ -404,7 +407,13 @@ func (m *modelImpl) gotoReaderPage(idx int) tea.Cmd {
 	cols, rows := m.readerDims()
 	if cols != m.readerCols || rows != m.readerRows {
 		m.readerRender = make(map[int]string)
+		m.readerInFlight = make(map[int]bool)
+		m.readerLoadFailed = make(map[int]bool)
 		m.readerCols, m.readerRows = cols, rows
+	}
+	if m.readerInFlight == nil {
+		m.readerInFlight = make(map[int]bool)
+		m.readerLoadFailed = make(map[int]bool)
 	}
 	if _, cached := m.readerRender[idx]; cached {
 		m.markMangaPageViewed(idx)
@@ -412,9 +421,11 @@ func (m *modelImpl) gotoReaderPage(idx int) tea.Cmd {
 	var cmds []tea.Cmd
 	for i := idx; i <= min(idx+readerPrefetch, len(m.pages)-1); i++ {
 		if _, ok := m.readerRender[i]; !ok {
+			m.readerInFlight[i] = true
 			cmds = append(cmds, m.readerPageCmd(m.readerOpID, i, cols, rows, m.width, m.height))
 		}
 	}
+	cmds = append(cmds, m.readerLoadAllCmds()...)
 	if len(cmds) == 0 {
 		m.loading = false
 		m.loadingText = ""
@@ -561,6 +572,11 @@ func (m *modelImpl) onReaderPage(msg readerPageMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if msg.err != nil {
+		delete(m.readerInFlight, msg.index)
+		if m.readerLoadAll && msg.index != m.readerPage {
+			m.readerLoadFailed[msg.index] = true
+			return m, tea.Batch(m.readerLoadAllCmds()...)
+		}
 		if msg.index == m.readerPage {
 			if errors.Is(msg.err, provider.ErrNoSources) && !m.readerRelisted && m.selectedChapter != nil {
 				m.readerRelisted = true
@@ -586,7 +602,17 @@ func (m *modelImpl) onReaderPage(msg readerPageMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	}
+	delete(m.readerInFlight, msg.index)
 	m.readerRender[msg.index] = msg.render
+	if m.readerLoadAll {
+		cmds := m.readerLoadAllCmds()
+		if msg.index == m.readerPage {
+			m.loading = false
+			m.loadingText = ""
+			m.markMangaPageViewed(msg.index)
+		}
+		return m, tea.Batch(cmds...)
+	}
 	if msg.index == m.readerPage {
 		m.loading = false
 		m.loadingText = ""
@@ -595,7 +621,8 @@ func (m *modelImpl) onReaderPage(msg readerPageMsg) (tea.Model, tea.Cmd) {
 	// Keep the prefetch window full as pages land.
 	next := msg.index + 1
 	if next <= m.readerPage+readerPrefetch && next < len(m.pages) {
-		if _, ok := m.readerRender[next]; !ok {
+		if _, ok := m.readerRender[next]; !ok && !m.readerInFlight[next] {
+			m.readerInFlight[next] = true
 			return m, m.readerPageCmd(m.readerOpID, next, m.readerCols, m.readerRows, m.width, m.height)
 		}
 	}

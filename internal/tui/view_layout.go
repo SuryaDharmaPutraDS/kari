@@ -1004,6 +1004,7 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 			{Key: "0-9 enter", Action: "go to page number"},
 			{Key: "r", Action: "toggle right-to-left reading"},
 			{Key: "v", Action: "toggle vertical (webtoon) scrolling"},
+			{Key: "a", Action: "load every page of the chapter now"},
 			{Key: "scroll ↑↓ j k", Action: "vertical mode: scroll down / up"},
 			{Key: "space pgdn", Action: "vertical mode: one screen down"},
 			{Key: "g / G", Action: "first / last page"},

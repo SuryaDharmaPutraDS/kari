@@ -293,9 +293,11 @@ func (m *modelImpl) onStripFrame(msg stripFrameMsg) (tea.Model, tea.Cmd) {
 // stripLoadPages fetches the pages around the anchor and evicts decoded
 // pages far from it.
 func (m *modelImpl) stripLoadPages() tea.Cmd {
-	for i := range m.strip {
-		if i < m.stripAnchor-stripKeepBehind || i > m.stripAnchor+stripKeepAhead {
-			delete(m.strip, i)
+	if !m.readerLoadAll {
+		for i := range m.strip {
+			if i < m.stripAnchor-stripKeepBehind || i > m.stripAnchor+stripKeepAhead {
+				delete(m.strip, i)
+			}
 		}
 	}
 	var cmds []tea.Cmd
@@ -313,6 +315,13 @@ func (m *modelImpl) stripLoadPages() tea.Cmd {
 	}
 	for i := m.stripAnchor - 1; i <= m.stripAnchor+stripPrefetchAhead; i++ {
 		want(i)
+	}
+	if m.readerLoadAll {
+		// Top up to a few fetches at a time, forward from the anchor and
+		// then the pages above it.
+		for k := 0; k < len(m.pages) && len(m.stripLoading) < readerLoadAllWorkers; k++ {
+			want((m.stripAnchor + k) % len(m.pages))
+		}
 	}
 	if len(cmds) == 0 {
 		return nil

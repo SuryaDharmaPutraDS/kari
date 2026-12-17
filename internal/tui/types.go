@@ -705,6 +705,14 @@ type modelImpl struct {
 	// readerVertical selects the continuous vertical (webtoon) reader:
 	// pages stack top to bottom and scroll by rows. See reader_strip.go.
 	readerVertical bool
+	// readerLoadAll is set by `a` in the reader: every page of the
+	// current chapter is fetched (a few at a time) and kept, instead of
+	// only a small window around the current page. Reset per chapter.
+	readerLoadAll bool
+	// readerInFlight / readerLoadFailed track page-mode renders so load
+	// all never fetches a page twice or retries a dead one forever.
+	readerInFlight   map[int]bool
+	readerLoadFailed map[int]bool
 	// Vertical reader state: prepared pages around the anchor, pages in
 	// flight or failed, the geometry they were prepared for, the scroll
 	// position (anchor page + row inside it) and the last composed frame.
