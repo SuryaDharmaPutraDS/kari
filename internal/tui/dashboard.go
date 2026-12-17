@@ -13,6 +13,7 @@ import (
 	"kari/internal/calendar"
 	"kari/internal/history"
 	"kari/internal/library"
+	"kari/internal/mangadl"
 	"kari/internal/provider"
 )
 
@@ -34,6 +35,9 @@ const (
 	dashAiring
 	dashWatchlist
 	dashRecent
+	dashSaved
+	dashNewChapters
+	dashDiscover
 )
 
 // DashItem is one selectable Home dashboard row. Only the field matching
@@ -45,6 +49,9 @@ type DashItem struct {
 	group   history.Group
 	release calendar.ReleaseItem
 	saved   library.Item
+	offline mangadl.Series
+	update  mangaUpdate
+	pick    discoverItem
 }
 
 // DashSection is a titled run of dashboard rows.
@@ -73,8 +80,14 @@ func (m *modelImpl) dashboardSections() []DashSection {
 			sections[len(sections)-1].Title = "Continue reading"
 		}
 	}
+	if items := m.dashNewChapterItems(mode); len(items) > 0 {
+		sections = append(sections, DashSection{Title: "New chapters", Items: items})
+	}
 	if items := m.dashAiringItems(mode); len(items) > 0 {
 		sections = append(sections, DashSection{Title: "Airing today", Items: items})
+	}
+	if items := m.dashSavedItems(mode); len(items) > 0 {
+		sections = append(sections, DashSection{Title: "Downloaded (offline)", Items: items})
 	}
 	if items := m.dashWatchlistItems(mode); len(items) > 0 {
 		sections = append(sections, DashSection{Title: "Watchlist", Items: items})
@@ -82,6 +95,7 @@ func (m *modelImpl) dashboardSections() []DashSection {
 	if items := m.dashRecentItems(mode); len(items) > 0 {
 		sections = append(sections, DashSection{Title: "Recent searches", Items: items})
 	}
+	sections = append(sections, m.dashDiscoverSections(mode)...)
 	return sections
 }
 
@@ -255,6 +269,12 @@ func (m *modelImpl) activateDashItem(item DashItem) (tea.Model, tea.Cmd) {
 		return m.playHistoryGroup(item.group.Key.String())
 	case dashAiring:
 		return m.activateCalendarRelease(item.release)
+	case dashSaved:
+		m.dashIndex = -1
+		return m.openSavedSeries(item.offline)
+	case dashNewChapters:
+		m.dashIndex = -1
+		return m.openMangaUpdate(item.update)
 	default:
 		m.dashIndex = -1
 		m.queryInput.SetValue(item.Title)
@@ -271,6 +291,8 @@ func (m *modelImpl) removeDashItem(item DashItem) tea.Cmd {
 		err = m.library.Remove(item.saved.Mode, item.saved.Title)
 	case dashRecent:
 		err = m.library.RemoveRecent(string(m.appMode), item.Title)
+	case dashSaved:
+		return m.setStatusTimed(statusInfo, "Delete saved chapters in "+item.offline.Dir())
 	default:
 		return m.setStatusTimed(statusInfo, "Remove this from History (h)")
 	}

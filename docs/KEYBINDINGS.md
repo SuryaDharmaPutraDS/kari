@@ -87,6 +87,17 @@ and **Recent searches**.
 
 ---
 
+## Manga Chapter List
+
+| Key | Action |
+| --- | --- |
+| `D` | Save the selected chapter for offline reading (`.cbz` in `<download dir>/manga`) |
+| `B` | Save the selected chapter and the next 9 |
+
+Saved chapters show `⤓`, open from the archive without network, and are listed under **Downloaded (offline)** on the Manga home screen.
+
+---
+
 ## In-Terminal Manga Reader
 
 | Key | Action |

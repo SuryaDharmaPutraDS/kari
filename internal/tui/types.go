@@ -16,6 +16,7 @@ import (
 	"kari/internal/history"
 	"kari/internal/library"
 	"kari/internal/manga"
+	"kari/internal/mangadl"
 	"kari/internal/model"
 	"kari/internal/player"
 	"kari/internal/poster"
@@ -709,6 +710,20 @@ type modelImpl struct {
 	// current chapter is fetched (a few at a time) and kept, instead of
 	// only a small window around the current page. Reset per chapter.
 	readerLoadAll bool
+	// Offline manga: the save root (<download dir>/manga), the chapters
+	// waiting to be saved, the one being saved, and the saved library
+	// shown on the Manga dashboard.
+	mangaDLRoot      string
+	mangaDLQueue     []mangaDLJob
+	mangaDLActive    *mangaDLJob
+	mangaSaved       []mangadl.Series
+	mangaSavedLoaded bool
+	// Dashboard feeds fetched quietly once per session: new chapters for
+	// manga you read, and popular-now lists per mode.
+	mangaUpdates        []mangaUpdate
+	mangaUpdatesStarted bool
+	discover            map[provider.ContentType][]calendar.DiscoverList
+	discoverStarted     map[provider.ContentType]bool
 	// stripScale is the vertical reader's width in percent of the
 	// default; 0 means 100. Changed with + / - and remembered.
 	stripScale int

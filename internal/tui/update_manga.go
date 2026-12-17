@@ -148,10 +148,13 @@ func (m *modelImpl) onChaptersDone(msg chaptersDoneMsg) (tea.Model, tea.Cmd) {
 	m.loading = false
 	m.loadingText = ""
 	if msg.err != nil {
+		if m.offlineChaptersFallback() {
+			return m, m.setStatusTimed(statusWarn, "Chapters failed online — showing your saved chapters")
+		}
 		return m, m.setStatusTimed(statusError, "Chapters failed: "+msg.err.Error())
 	}
 	m.chapters = msg.results
-	m.chapterList.SetItems(chaptersToItems(m.chapters, m.mangaResumeEntry()))
+	m.chapterList.SetItems(m.chapterItems())
 	m.chapterList.Select(0)
 	if m.pendingMangaResume != nil {
 		target := m.pendingMangaResume
@@ -245,9 +248,20 @@ func (m *modelImpl) startChapterLoad(idx int) (tea.Model, tea.Cmd) {
 	return m, tea.Batch(m.spinner.Tick, m.pagesCmd(opID, *m.selectedChapter))
 }
 
-// pagesCmd resolves a chapter's page-image URLs.
+// pagesCmd resolves a chapter's page-image URLs, from its saved archive
+// when the chapter was downloaded.
 func (m *modelImpl) pagesCmd(opID int, chapter provider.MangaChapter) tea.Cmd {
+	root, title := m.mangaDLRoot, ""
+	if m.selectedSeries != nil {
+		title = m.selectedSeries.Title
+	}
 	return func() tea.Msg {
+		if pages, ok := savedPages(root, title, chapter); ok {
+			return pagesDoneMsg{chapter: chapter, pages: pages, opID: opID}
+		}
+		if strings.HasPrefix(chapter.ID, offlineChapterPrefix) {
+			return pagesDoneMsg{chapter: chapter, opID: opID, err: fmt.Errorf("saved chapter file is missing")}
+		}
 		if m.mangaService == nil {
 			return pagesDoneMsg{opID: opID, err: context.Canceled}
 		}
@@ -336,7 +350,7 @@ func (m *modelImpl) onFallbackDone(msg fallbackDoneMsg) (tea.Model, tea.Cmd) {
 	}
 	m.selectedSeries = &msg.readable.Series
 	m.chapters = msg.readable.Chapters
-	m.chapterList.SetItems(chaptersToItems(m.chapters, m.mangaResumeEntry()))
+	m.chapterList.SetItems(m.chapterItems())
 	m.selectedChapter = &msg.readable.Chapters[msg.readable.Index]
 	m.chapterIndex = msg.readable.Index
 	m.chapterList.Select(msg.readable.Index)

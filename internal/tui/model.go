@@ -197,6 +197,7 @@ func NewModel(ctx context.Context, initialQuery string, registry *provider.Regis
 	}
 
 	model := &modelImpl{
+		mangaDLRoot:     mangaDLRoot(downloadDir),
 		mediaService:    mediaService,
 		mangaService:    mangaService,
 		mangaClient:     mangaClient,
@@ -425,6 +426,9 @@ func (m *modelImpl) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if updated, ok := mdl.(*modelImpl); ok {
 		if updated.activeView == viewCalendar {
 			cmd = tea.Batch(cmd, updated.syncCalendarPoster())
+		}
+		if updated.activeView == viewSearch {
+			cmd = tea.Batch(cmd, updated.syncDashboardFeeds())
 		}
 		if prevOverlayKey != "" && updated.overlayLayoutKey() != prevOverlayKey {
 			cmd = tea.Batch(cmd, tea.ClearScreen)
@@ -666,6 +670,14 @@ func (m *modelImpl) updateMessage(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case fallbackDoneMsg:
 		mdl, cmd := m.onFallbackDone(msg)
 		return mdl, tea.Batch(spinnerCmd, cmd)
+	case mangaUpdatesMsg:
+		m.onMangaUpdates(msg)
+		return m, spinnerCmd
+	case discoverMsg:
+		m.onDiscover(msg)
+		return m, spinnerCmd
+	case mangaDLDoneMsg:
+		return m.onMangaDLDone(msg)
 	case stripPageMsg:
 		return m.onStripPage(msg)
 	case stripFrameMsg:

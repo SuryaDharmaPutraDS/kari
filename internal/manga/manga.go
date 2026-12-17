@@ -27,6 +27,7 @@ import (
 	"kari/internal/config"
 	"kari/internal/httpclient"
 	"kari/internal/logging"
+	"kari/internal/mangadl"
 	"kari/internal/provider"
 	"kari/internal/util"
 )
@@ -88,6 +89,21 @@ func NewClient() *Client {
 // giving up — each URL caches under its own key so a recovered primary
 // is picked up again later.
 func (c *Client) FetchImage(ctx context.Context, page provider.MangaPage) (image.Image, error) {
+	if mangadl.IsSavedPage(page.URL) {
+		if img, ok := c.pages.Get(cacheKey(page.URL)); ok {
+			return img, nil
+		}
+		data, err := mangadl.ReadPage(page.URL)
+		if err != nil {
+			return nil, err
+		}
+		img, err := decode(data)
+		if err != nil {
+			return nil, err
+		}
+		c.pages.Set(cacheKey(page.URL), img)
+		return img, nil
+	}
 	urls := []string{page.URL}
 	if page.FallbackURL != "" && page.FallbackURL != page.URL {
 		urls = append(urls, page.FallbackURL)
@@ -120,6 +136,40 @@ func (c *Client) FetchImage(ctx context.Context, page provider.MangaPage) (image
 		}
 		c.pages.Set(cacheKey(u), img)
 		return img, nil
+	}
+	return nil, lastErr
+}
+
+// FetchBytes returns a page's raw image bytes (disk cache, then network,
+// with the same fallback URL rule as FetchImage), for saving chapters.
+func (c *Client) FetchBytes(ctx context.Context, page provider.MangaPage) ([]byte, error) {
+	if mangadl.IsSavedPage(page.URL) {
+		return mangadl.ReadPage(page.URL)
+	}
+	urls := []string{page.URL}
+	if page.FallbackURL != "" && page.FallbackURL != page.URL {
+		urls = append(urls, page.FallbackURL)
+	}
+	var lastErr error
+	for _, u := range urls {
+		if data, err := readDiskCache(cacheKey(u)); err == nil {
+			return data, nil
+		}
+		data, err := c.download(ctx, page, u)
+		if err != nil {
+			lastErr = err
+			if retryableStatus(err) {
+				continue
+			}
+			return nil, err
+		}
+		if _, err := decode(data); err != nil {
+			return nil, err
+		}
+		if werr := writeDiskCache(cacheKey(u), data); werr != nil {
+			mangaLog.Debug("page disk cache write failed", "url", u, "err", werr)
+		}
+		return data, nil
 	}
 	return nil, lastErr
 }

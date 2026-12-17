@@ -988,6 +988,8 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 			{Key: "enter", Action: "open / read chapter"},
 			{Key: "↑↓ j k", Action: "navigate chapters"},
 			{Key: "/", Action: "filter chapters"},
+			{Key: "D", Action: "download chapter for offline reading"},
+			{Key: "B", Action: "download this and the next 9 chapters"},
 			{Key: "f", Action: "save / unsave to watchlist"},
 			{Key: "g / G", Action: "first / last chapter"},
 			{Key: "pgup / pgdn", Action: "page up / down"},
