@@ -58,6 +58,9 @@ type Data struct {
 	// MangaRightToLeft makes ← / h turn to the next manga page, matching
 	// right-to-left reading order.
 	MangaRightToLeft bool `json:"manga_rtl,omitempty"`
+	// MangaVertical opens the manga reader in continuous vertical
+	// (webtoon) mode: pages stack top to bottom and scroll by rows.
+	MangaVertical bool `json:"manga_vertical,omitempty"`
 	// AccentColor is a hex color string or preset name; "auto" adapts per content mode.
 	AccentColor string `json:"accent_color"`
 	// SkipProvider determines which service resolves OP/ED/recap/preview skip

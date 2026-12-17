@@ -98,6 +98,11 @@ and **Recent searches**.
 | `p` / `[` | Previous chapter |
 | `0`–`9`, then `Enter` | Go to page number (`Esc` cancels) |
 | `r` | Toggle right-to-left reading (remembered) |
+| `v` | Toggle vertical (webtoon) mode: pages stack and scroll continuously (remembered) |
+| Mouse wheel, `↓` / `↑`, `j` / `k` | Vertical mode: scroll down / up |
+| `Space` / `PgDn`, `PgUp` | Vertical mode: one screen down / up |
+| `→` / `←` | Vertical mode: jump to the next / previous page |
+| Scroll past the last page, pause, scroll again | Vertical mode: continue into the next chapter |
 | `g` / `G` | First / last page |
 | `Esc` | Exit reader and return to chapter list |
 

@@ -324,6 +324,7 @@ func NewModel(ctx context.Context, initialQuery string, registry *provider.Regis
 		model.autoplay = s.Autoplay
 		model.imagesEnabled = !s.DisableImages
 		model.readerRTL = s.MangaRightToLeft
+		model.readerVertical = s.MangaVertical
 		model.disableAnimeSubtitles = s.DisableAnimeSubtitles
 		if model.subtitleService != nil {
 			model.subtitleService.SetDisableAnimeSubtitles(model.disableAnimeSubtitles)
@@ -476,6 +477,12 @@ func (m *modelImpl) updateMessage(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.activeView == viewReader {
 			m.readerRender = make(map[int]string)
 			m.readerCols, m.readerRows = 0, 0
+			if m.readerVertical {
+				// Keep the reading position across the re-layout.
+				anchor := m.stripAnchor
+				m.stripEnsureGeometry()
+				return m, tea.Batch(spinnerCmd, m.stripGotoPage(anchor))
+			}
 			return m, tea.Batch(spinnerCmd, m.gotoReaderPage(m.readerPage))
 		}
 		return m, spinnerCmd
@@ -658,6 +665,10 @@ func (m *modelImpl) updateMessage(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case fallbackDoneMsg:
 		mdl, cmd := m.onFallbackDone(msg)
 		return mdl, tea.Batch(spinnerCmd, cmd)
+	case stripPageMsg:
+		return m.onStripPage(msg)
+	case stripFrameMsg:
+		return m.onStripFrame(msg)
 	case readerPageMsg:
 		mdl, cmd := m.onReaderPage(msg)
 		return mdl, tea.Batch(spinnerCmd, cmd)

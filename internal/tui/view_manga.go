@@ -98,7 +98,13 @@ func (m *modelImpl) renderReaderFullscreen() string {
 		footerText = "? / esc close help"
 	}
 	if !m.showHelp {
-		if _, ready := m.readerRender[m.readerPage]; m.loading && !ready {
+		ready := false
+		if m.readerVertical {
+			ready = m.strip[m.readerPage] != nil
+		} else {
+			_, ready = m.readerRender[m.readerPage]
+		}
+		if m.loading && !ready {
 			footerText += " · loading…"
 		}
 	}
@@ -110,6 +116,10 @@ func (m *modelImpl) renderReaderFullscreen() string {
 		// that swallowed reader input without drawing anything. Render
 		// the overlay in the page slot instead.
 		page = fitReaderBlock(m.renderHelpOverlayContent(width, m.currentAccent()), width, boxH)
+	} else if m.readerVertical && m.stripFrame != "" {
+		page = m.stripFrame
+	} else if m.readerVertical && !m.readerUnavailable {
+		page = readerBGStyle.Render(lipgloss.Place(width, boxH, lipgloss.Center, lipgloss.Center, "Loading page…"))
 	} else if rendered, ok := m.readerRender[m.readerPage]; ok {
 		// A rendered current page stays on screen even while prefetch loads
 		// ahead in the background. The old `&& !m.loading` guard hid it
@@ -158,6 +168,14 @@ func (m *modelImpl) updateReader(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	if handled, cmd := m.handleReaderJump(keyMsg); handled {
 		return m, cmd
+	}
+	if keyMsg.String() == "v" {
+		return m, m.toggleReaderVertical()
+	}
+	if m.readerVertical {
+		if handled, mdl, cmd := m.updateReaderStrip(keyMsg); handled {
+			return mdl, cmd
+		}
 	}
 	switch {
 	case keyMsg.String() == "r":
@@ -276,11 +294,20 @@ func (m *modelImpl) readerFooterHint() string {
 	case m.readerEdge < 0:
 		return fmt.Sprintf("start of chapter · %s again for previous chapter", m.readerBackKey())
 	}
+	if m.readerVertical {
+		if m.readerEdge > 0 {
+			return "end of chapter · scroll down again for next chapter"
+		}
+		if m.readerEdge < 0 {
+			return "start of chapter · scroll up again for previous chapter"
+		}
+		return "scroll/↑↓ read · space screen · [ ] chapter · v page mode · esc back"
+	}
 	direction := "LTR"
 	if m.readerRTL {
 		direction = "RTL"
 	}
-	return fmt.Sprintf("%s/%s pages · [ ] chapters · 0-9 go to · r %s · esc back", m.readerBackKey(), m.readerForwardKey(), direction)
+	return fmt.Sprintf("%s/%s pages · [ ] chapters · 0-9 go to · r %s · v vertical · esc back", m.readerBackKey(), m.readerForwardKey(), direction)
 }
 
 // readerForwardKey and readerBackKey name the arrow that turns forward /

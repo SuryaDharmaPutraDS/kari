@@ -702,6 +702,25 @@ type modelImpl struct {
 	// readerRTL flips the horizontal page keys for right-to-left manga:
 	// ← / h turn forward. Vertical and paging keys keep their meaning.
 	readerRTL bool
+	// readerVertical selects the continuous vertical (webtoon) reader:
+	// pages stack top to bottom and scroll by rows. See reader_strip.go.
+	readerVertical bool
+	// Vertical reader state: prepared pages around the anchor, pages in
+	// flight or failed, the geometry they were prepared for, the scroll
+	// position (anchor page + row inside it) and the last composed frame.
+	strip           map[int]*termimg.StripPage
+	stripLoading    map[int]bool
+	stripFailed     map[int]bool
+	stripCols       int
+	stripW, stripH  int
+	stripAnchor     int
+	stripRow        int
+	stripFrame      string
+	stripFrameKey   string
+	stripRendering  bool
+	stripOpID       int
+	stripViewed     bool
+	stripLastScroll time.Time
 	// readerJump holds digits typed in the reader; Enter jumps to that
 	// page number and Esc discards it.
 	readerJump string

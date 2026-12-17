@@ -135,8 +135,13 @@ func (m *modelImpl) View() string {
 		if !m.calendarPosterVisible() {
 			cleanup.WriteString(m.imgProtocol.Cleanup(kittyCalendarImageID))
 		}
-		if !m.readerPageVisible() {
+		if !m.readerPageVisible() || m.readerVertical {
 			cleanup.WriteString(m.imgProtocol.Cleanup(kittyReaderImageID))
+		}
+		if !m.readerPageVisible() || !m.readerVertical {
+			for i := 0; i < stripMaxSlots; i++ {
+				cleanup.WriteString(m.imgProtocol.Cleanup(stripSlotID(i)))
+			}
 		}
 		if !m.searchPosterVisible() && !m.livePosterVisible() && !m.previewPosterVisible() &&
 			!m.calendarPosterVisible() && !m.readerPageVisible() {
@@ -294,6 +299,9 @@ func (m *modelImpl) readerPageVisible() bool {
 	if m.activeView != viewReader || m.showHelp {
 		return false
 	}
+	if m.readerVertical {
+		return m.stripFrame != ""
+	}
 	_, ok := m.readerRender[m.readerPage]
 	return ok
 }
@@ -340,7 +348,9 @@ func (m *modelImpl) overlayLayoutKey() string {
 	if m.calendarPosterVisible() {
 		fmt.Fprintf(&placements, "|calendar:%d:%d", m.calendarPosterOpID, len(m.calendarPoster))
 	}
-	if m.activeView == viewReader && !m.showHelp {
+	if m.activeView == viewReader && !m.showHelp && m.readerVertical && m.stripFrame != "" {
+		fmt.Fprintf(&placements, "|strip:%s", m.stripFrameKey)
+	} else if m.activeView == viewReader && !m.showHelp {
 		if rendered, ok := m.readerRender[m.readerPage]; ok {
 			fmt.Fprintf(&placements, "|reader:%d:%d:%d:%d:%d",
 				m.readerPage, m.readerOpID, m.readerCols, m.readerRows, len(rendered))
@@ -993,6 +1003,9 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 			{Key: "[ ] / p n", Action: "previous / next chapter"},
 			{Key: "0-9 enter", Action: "go to page number"},
 			{Key: "r", Action: "toggle right-to-left reading"},
+			{Key: "v", Action: "toggle vertical (webtoon) scrolling"},
+			{Key: "scroll ↑↓ j k", Action: "vertical mode: scroll down / up"},
+			{Key: "space pgdn", Action: "vertical mode: one screen down"},
 			{Key: "g / G", Action: "first / last page"},
 			{Key: "esc", Action: "exit reader"},
 		}

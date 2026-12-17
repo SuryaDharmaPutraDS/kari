@@ -360,6 +360,7 @@ func (m *modelImpl) clearReader() {
 	m.readerUnavailable = false
 	m.readerRelisted = false
 	m.readerResumePage = -1
+	m.resetStrip()
 	m.clearPresence()
 }
 
@@ -392,6 +393,9 @@ func (m *modelImpl) gotoReaderPage(idx int) tea.Cmd {
 		m.loadingText = ""
 		m.readerUnavailable = true
 		return m.setStatusTimed(statusWarn, "Image display unavailable — enable images or use a graphics-capable terminal")
+	}
+	if m.readerVertical {
+		return m.stripGotoPage(idx)
 	}
 	idx = min(max(0, idx), len(m.pages)-1)
 	m.readerPage = idx
