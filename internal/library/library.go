@@ -47,6 +47,7 @@ type document struct {
 	Version   int                 `json:"version"`
 	Watchlist []Item              `json:"watchlist"`
 	Recent    map[string][]string `json:"recent_searches"`
+	Bookmarks []Bookmark          `json:"bookmarks,omitempty"`
 }
 
 // Store is the in-memory library backed by its JSON file. All methods are

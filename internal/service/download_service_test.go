@@ -200,7 +200,7 @@ func TestDownloadSavesSidecarSubtitleFromSelectedSubtitle(t *testing.T) {
 		t.Fatalf("Download failed: %v", err)
 	}
 
-	expectedSubPath := filepath.Join(root, "Inception", "Inception.en.srt")
+	expectedSubPath := filepath.Join(root, CategoryMovies, "Inception", "Inception.en.srt")
 	data, err := os.ReadFile(expectedSubPath)
 	if err != nil {
 		t.Fatalf("sidecar subtitle file not created: %v", err)
@@ -238,7 +238,7 @@ func TestDownloadSavesSidecarSubtitleAnimeSoftSub(t *testing.T) {
 		t.Fatalf("Download failed: %v", err)
 	}
 
-	expectedSubPath := filepath.Join(root, "Frieren", "Season 01", "S01E02 - Journey.en.srt")
+	expectedSubPath := filepath.Join(root, CategoryAnime, "Frieren", "Season 01", "S01E02 - Journey.en.srt")
 	data, err := os.ReadFile(expectedSubPath)
 	if err != nil {
 		t.Fatalf("sidecar subtitle file not created for softsub anime: %v", err)
@@ -287,7 +287,7 @@ func TestDownloadSkipsSidecarSubtitleAnimeHardSub(t *testing.T) {
 				t.Fatalf("Download failed: %v", err)
 			}
 
-			expectedSubPath := filepath.Join(root, "Naruto", "Season 01", "S01E01.en.srt")
+			expectedSubPath := filepath.Join(root, CategoryAnime, "Naruto", "Season 01", "S01E01.en.srt")
 			_, statErr := os.Stat(expectedSubPath)
 			if tc.wantSidecar && statErr != nil {
 				t.Fatalf("untyped source must preserve sidecar subtitle: %v", statErr)
@@ -321,7 +321,7 @@ func TestDownloadSkipsSidecarSubtitleWhenSubtitleLanguageOff(t *testing.T) {
 		t.Fatalf("Download failed: %v", err)
 	}
 
-	expectedSubPath := filepath.Join(root, "Interstellar", "Interstellar.en.srt")
+	expectedSubPath := filepath.Join(root, CategoryMovies, "Interstellar", "Interstellar.en.srt")
 	if _, err := os.Stat(expectedSubPath); !os.IsNotExist(err) {
 		t.Fatal("sidecar subtitle must NOT be created when subtitleLanguage is 'off'")
 	}
@@ -350,7 +350,7 @@ func TestDownloadSkipsSidecarSubtitleWhenAnimeSubtitlesDisabled(t *testing.T) {
 		t.Fatalf("Download failed: %v", err)
 	}
 
-	expectedSubPath := filepath.Join(root, "Jujutsu Kaisen", "E01.en.srt")
+	expectedSubPath := filepath.Join(root, CategoryAnime, "Jujutsu Kaisen", "E01.en.srt")
 	if _, err := os.Stat(expectedSubPath); !os.IsNotExist(err) {
 		t.Fatal("sidecar subtitle must NOT be created when anime subtitles are disabled")
 	}
@@ -368,7 +368,7 @@ func TestDownloadSkipsSidecarSubtitleWhenAnimeSubtitlesDisabled(t *testing.T) {
 	if err := svc.Download(context.Background(), movie, nil); err != nil {
 		t.Fatalf("Download failed: %v", err)
 	}
-	expectedMovieSub := filepath.Join(root, "The Matrix", "The Matrix.en.srt")
+	expectedMovieSub := filepath.Join(root, CategoryMovies, "The Matrix", "The Matrix.en.srt")
 	if _, err := os.Stat(expectedMovieSub); err != nil {
 		t.Fatalf("movie sidecar subtitle must be created even when anime subtitles disabled: %v", err)
 	}
@@ -478,11 +478,11 @@ func TestDownloadSetsTempDir(t *testing.T) {
 		t.Fatalf("expected 1 request, got %d", len(dl.requests))
 	}
 	req := dl.requests[0]
-	wantTemp := filepath.Join(root, ".tmp", "Attack on Titan", "Season 02")
+	wantTemp := filepath.Join(root, ".tmp", CategoryOther, "Attack on Titan", "Season 02")
 	if req.TempDir != wantTemp {
 		t.Errorf("req.TempDir = %q, want %q", req.TempDir, wantTemp)
 	}
-	wantOutput := filepath.Join(root, "Attack on Titan", "Season 02")
+	wantOutput := filepath.Join(root, CategoryOther, "Attack on Titan", "Season 02")
 	if req.OutputDir != wantOutput {
 		t.Errorf("req.OutputDir = %q, want %q", req.OutputDir, wantOutput)
 	}
@@ -784,5 +784,27 @@ func TestBatchDownloadWithActive_ClearsActiveBeforeResolve(t *testing.T) {
 	}
 	if activeCalls[1] == "" {
 		t.Errorf("second onActive call must be non-empty, got %q", activeCalls[1])
+	}
+}
+
+func TestOrganizedPathCategoryFolders(t *testing.T) {
+	root := t.TempDir()
+	svc := testDownloadService(root, &fakeDownloader{})
+	cases := []struct {
+		media model.ResolvedMedia
+		want  string
+	}{
+		{model.ResolvedMedia{SeriesTitle: "Frieren", ContentMode: provider.ModeAnime, SeasonNumber: 1, EpisodeNumber: 2}, "anime/Frieren/Season 01"},
+		{model.ResolvedMedia{SeriesTitle: "Suzume", ContentMode: provider.ModeAnime, MediaType: provider.MediaTypeMovie}, "anime/Suzume"},
+		{model.ResolvedMedia{SeriesTitle: "Inception", ContentMode: provider.ModeMovies, MediaType: provider.MediaTypeMovie}, "movies/Inception"},
+		{model.ResolvedMedia{SeriesTitle: "Severance", ContentMode: provider.ModeTV, SeasonNumber: 2, EpisodeNumber: 1}, "tv/Severance/Season 02"},
+		{model.ResolvedMedia{SeriesTitle: "Gravity Falls", ContentMode: provider.ModeCartoon, SeasonNumber: 1, EpisodeNumber: 1}, "cartoon/Gravity Falls/Season 01"},
+		{model.ResolvedMedia{SeriesTitle: "Mystery"}, "other/Mystery"},
+	}
+	for _, c := range cases {
+		dir, _ := svc.OrganizedPath(c.media)
+		if got, _ := filepath.Rel(root, dir); filepath.ToSlash(got) != c.want {
+			t.Errorf("%s: dir = %s, want %s", c.media.SeriesTitle, got, c.want)
+		}
 	}
 }

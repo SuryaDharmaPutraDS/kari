@@ -109,6 +109,9 @@ func (m *modelImpl) renderReaderFullscreen() string {
 	pageInfo := ""
 	if len(m.pages) > 0 {
 		pageInfo = fmt.Sprintf("Page %d/%d", m.readerPage+1, len(m.pages))
+		if m.readerPageBookmarked() {
+			pageInfo = "★ " + pageInfo
+		}
 	}
 
 	header := padBG(readerBGStyle.Render(shorten(title+" · "+chapter, width)), width)
@@ -193,6 +196,9 @@ func (m *modelImpl) updateReader(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	if keyMsg.String() == "a" {
 		return m, m.toggleReaderLoadAll()
+	}
+	if keyMsg.String() == "b" {
+		return m, m.toggleReaderBookmark()
 	}
 	if m.readerVertical {
 		if handled, mdl, cmd := m.updateReaderStrip(keyMsg); handled {
@@ -323,13 +329,13 @@ func (m *modelImpl) readerFooterHint() string {
 		if m.readerEdge < 0 {
 			return "start of chapter · scroll up again for previous chapter"
 		}
-		return "scroll/↑↓ read · space screen · +/- width · [ ] chapter · a load all · v page mode · esc back"
+		return "scroll/↑↓ read · [ ] chapter · b bookmark · v page mode · ? more · esc back"
 	}
 	direction := "LTR"
 	if m.readerRTL {
 		direction = "RTL"
 	}
-	return fmt.Sprintf("%s/%s pages · [ ] chapters · 0-9 go to · r %s · a load all · v vertical · esc back", m.readerBackKey(), m.readerForwardKey(), direction)
+	return fmt.Sprintf("%s/%s pages · [ ] chapters · b bookmark · r %s · v vertical · ? more · esc back", m.readerBackKey(), m.readerForwardKey(), direction)
 }
 
 // readerForwardKey and readerBackKey name the arrow that turns forward /

@@ -1013,6 +1013,7 @@ func (m *modelImpl) renderHelpOverlayContentAtScroll(width int, accent lipgloss.
 			{Key: "r", Action: "toggle right-to-left reading"},
 			{Key: "v", Action: "toggle vertical (webtoon) scrolling"},
 			{Key: "a", Action: "load every page of the chapter now"},
+			{Key: "b", Action: "bookmark this page (shown on the Manga home screen)"},
 			{Key: "scroll ↑↓ j k", Action: "vertical mode: scroll down / up"},
 			{Key: "space pgdn", Action: "vertical mode: one screen down"},
 			{Key: "+ / -", Action: "vertical mode: wider / narrower pages"},

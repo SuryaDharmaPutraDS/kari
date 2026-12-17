@@ -11,7 +11,7 @@ Kari runs with zero configuration by default. Optional behavior can be customize
 | Variable | Description | Default |
 | --- | --- | --- |
 | `KARI_PLAYER` | Force a specific media player binary (`mpv`, `iina`, `vlc`). | Auto-detected from `$PATH` |
-| `KARI_DOWNLOAD_DIR` | Directory where downloaded episodes and media files are stored. | `~/Downloads/kari` (`./downloads` if the home directory is unavailable) |
+| `KARI_DOWNLOAD_DIR` | Directory where downloaded episodes and media files are stored, one folder per category: `anime/`, `movies/`, `tv/`, `cartoon/`, `manga/` (others under `other/`). | `~/Downloads/kari` (`./downloads` if the home directory is unavailable) |
 | `KARI_IMG_PROTOCOL` | Override terminal graphics protocol (`kitty`, `iterm`, `sixel`, `sextants`, `blocks`, `none`). `sextants` draws sharper 2x3 block art and is auto-picked on VTE terminals (GNOME Terminal, Ptyxis, Console). | Auto-detected |
 | `KARI_DISCORD_APP_ID` | Override Discord Rich Presence application client ID. | Bundled default |
 | `KARI_MPV_ANDROID_PACKAGE` | Android mpv client package name used for availability checks, launch intents, and the config bridge directory. | `is.xyz.mpv` |

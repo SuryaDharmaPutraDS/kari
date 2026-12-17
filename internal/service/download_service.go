@@ -167,6 +167,10 @@ func (s *DownloadService) CompletedDownloads() []CompletedDownload {
 
 		slashRel := filepath.ToSlash(rel)
 		parts := strings.Split(slashRel, "/")
+		if len(parts) > 2 && downloadCategories[parts[0]] {
+			// <category>/<series>/...: the series is the next folder.
+			parts = parts[1:]
+		}
 		origExt := filepath.Ext(entry.Name())
 		fileName := strings.TrimSuffix(entry.Name(), origExt)
 		title := fileName
@@ -249,11 +253,53 @@ func sanitizePathName(name string) string {
 	return cleaned
 }
 
+// Download category folders: every download goes under one of these
+// inside the download directory, so anime, films, series and manga are
+// kept apart (manga uses "manga", see the TUI's offline reader).
+const (
+	CategoryAnime   = "anime"
+	CategoryMovies  = "movies"
+	CategoryTV      = "tv"
+	CategoryCartoon = "cartoon"
+	CategoryOther   = "other"
+)
+
+var downloadCategories = map[string]bool{
+	CategoryAnime: true, CategoryMovies: true, CategoryTV: true, CategoryCartoon: true,
+	CategoryOther: true, "manga": true, "live": true, "stremio": true, "jellyfin": true,
+}
+
+// DownloadCategory picks the category folder for a download: anime
+// (films included) by catalog, other films under movies, then the
+// content mode, falling back to the media type.
+func DownloadCategory(resolved model.ResolvedMedia) string {
+	mode := strings.ToLower(strings.TrimSpace(string(resolved.ContentMode)))
+	switch {
+	case mode == string(provider.ModeAnime):
+		return CategoryAnime
+	case resolved.MediaType == provider.MediaTypeMovie || mode == string(provider.ModeMovies):
+		return CategoryMovies
+	case mode == string(provider.ModeTV):
+		return CategoryTV
+	case mode == string(provider.ModeCartoon):
+		return CategoryCartoon
+	case mode != "" && downloadCategories[mode]:
+		return mode
+	}
+	switch resolved.MediaType {
+	case provider.MediaTypeAnime:
+		return CategoryAnime
+	case provider.MediaTypeTV:
+		return CategoryTV
+	}
+	return CategoryOther
+}
+
 // OrganizedPath computes the destination directory and file title for a
 // resolved media item, inserting Season folders for episodic content.
 func (s *DownloadService) OrganizedPath(resolved model.ResolvedMedia) (outputDir, title string) {
 	seriesDir := sanitizePathName(resolved.SeriesTitle)
-	outputDir = filepath.Join(s.downloadDir, seriesDir)
+	outputDir = filepath.Join(s.downloadDir, DownloadCategory(resolved), seriesDir)
 	if resolved.SeasonNumber > 0 && resolved.MediaType != provider.MediaTypeMovie {
 		outputDir = filepath.Join(outputDir, fmt.Sprintf("Season %02d", resolved.SeasonNumber))
 	}

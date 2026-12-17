@@ -113,6 +113,7 @@ Saved chapters show `⤓`, open from the archive without network, and are listed
 | `p` / `[` | Previous chapter |
 | `0`–`9`, then `Enter` | Go to page number (`Esc` cancels) |
 | `r` | Toggle right-to-left reading (remembered) |
+| `b` | Bookmark the current page (★ in the footer); bookmarks are listed on the Manga home screen, `Enter` opens one, `Del` removes it |
 | `a` | Load every page of the chapter now instead of a few ahead (per chapter) |
 | `v` | Toggle vertical (webtoon) mode: pages stack and scroll continuously (remembered) |
 | Mouse wheel, `↓` / `↑`, `j` / `k` | Vertical mode: scroll down / up |

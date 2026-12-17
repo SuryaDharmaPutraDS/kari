@@ -38,20 +38,22 @@ const (
 	dashSaved
 	dashNewChapters
 	dashDiscover
+	dashBookmark
 )
 
 // DashItem is one selectable Home dashboard row. Only the field matching
 // Kind is set besides Title and Detail.
 type DashItem struct {
-	Kind    dashKind
-	Title   string
-	Detail  string
-	group   history.Group
-	release calendar.ReleaseItem
-	saved   library.Item
-	offline mangadl.Series
-	update  mangaUpdate
-	pick    discoverItem
+	Kind     dashKind
+	Title    string
+	Detail   string
+	group    history.Group
+	release  calendar.ReleaseItem
+	saved    library.Item
+	offline  mangadl.Series
+	update   mangaUpdate
+	pick     discoverItem
+	bookmark library.Bookmark
 }
 
 // DashSection is a titled run of dashboard rows.
@@ -85,6 +87,9 @@ func (m *modelImpl) dashboardSections() []DashSection {
 	}
 	if items := m.dashAiringItems(mode); len(items) > 0 {
 		sections = append(sections, DashSection{Title: "Airing today", Items: items})
+	}
+	if items := m.dashBookmarkItems(mode); len(items) > 0 {
+		sections = append(sections, DashSection{Title: "Bookmarks", Items: items})
 	}
 	if items := m.dashSavedItems(mode); len(items) > 0 {
 		sections = append(sections, DashSection{Title: "Downloaded (offline)", Items: items})
@@ -275,6 +280,9 @@ func (m *modelImpl) activateDashItem(item DashItem) (tea.Model, tea.Cmd) {
 	case dashNewChapters:
 		m.dashIndex = -1
 		return m.openMangaUpdate(item.update)
+	case dashBookmark:
+		m.dashIndex = -1
+		return m.openBookmark(item.bookmark)
 	default:
 		m.dashIndex = -1
 		m.queryInput.SetValue(item.Title)
@@ -293,6 +301,8 @@ func (m *modelImpl) removeDashItem(item DashItem) tea.Cmd {
 		err = m.library.RemoveRecent(string(m.appMode), item.Title)
 	case dashSaved:
 		return m.setStatusTimed(statusInfo, "Delete saved chapters in "+item.offline.Dir())
+	case dashBookmark:
+		err = m.library.RemoveBookmark(item.bookmark)
 	default:
 		return m.setStatusTimed(statusInfo, "Remove this from History (h)")
 	}
