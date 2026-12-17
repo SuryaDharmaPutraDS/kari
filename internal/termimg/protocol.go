@@ -9,6 +9,7 @@ package termimg
 import (
 	"os"
 	"runtime"
+	"strconv"
 	"strings"
 
 	"github.com/BourgeoisBear/rasterm"
@@ -30,6 +31,10 @@ const (
 	ProtocolIterm
 	// ProtocolKitty renders images via the Kitty graphics protocol.
 	ProtocolKitty
+	// ProtocolSextants renders images as 2x3 sextant-glyph truecolor ANSI
+	// art: plain cell content like ProtocolBlocks, with 1.5x the vertical
+	// detail, for terminals known to draw the sextant glyphs well.
+	ProtocolSextants
 )
 
 // String returns the stable lowercase name of the protocol, used in logs
@@ -44,6 +49,8 @@ func (p Protocol) String() string {
 		return "sixel"
 	case ProtocolBlocks:
 		return "blocks"
+	case ProtocolSextants:
+		return "sextants"
 	default:
 		return "none"
 	}
@@ -118,7 +125,7 @@ const protocolOverrideEnv = "KARI_IMG_PROTOCOL"
 // so it must never run on the startup path — Sixel is instead enabled on
 // terminal types with reliable built-in support (mlterm, foot). Anyone
 // misdetected in either direction can force the right answer with
-// KARI_IMG_PROTOCOL=kitty|iterm|sixel|blocks|none.
+// KARI_IMG_PROTOCOL=kitty|iterm|sixel|sextants|blocks|none.
 func Detect() Protocol {
 	if override, ok := parseOverride(os.Getenv(protocolOverrideEnv)); ok {
 		return override
@@ -142,9 +149,32 @@ func Detect() Protocol {
 		return ProtocolSixel
 	}
 	if lipgloss.ColorProfile() == termenv.TrueColor {
+		if drawsSextants() {
+			return ProtocolSextants
+		}
 		return ProtocolBlocks
 	}
 	return ProtocolNone
+}
+
+// minVTESextants is the first VTE_VERSION (major*10000 + minor*100 +
+// micro) whose built-in glyph drawing covers the Unicode sextant block.
+// VTE paints these itself instead of relying on the font, so they line up
+// pixel-perfect in GNOME Terminal, Ptyxis, Console, Tilix and friends.
+const minVTESextants = 6400
+
+// drawsSextants reports whether the terminal is known to render sextant
+// glyphs cell-exact. Only VTE qualifies by default: elsewhere the glyphs
+// come from the font, and a font without them shows tofu boxes, while
+// quadrants render everywhere. Others can opt in with
+// KARI_IMG_PROTOCOL=sextants.
+func drawsSextants() bool {
+	raw := strings.TrimSpace(os.Getenv("VTE_VERSION"))
+	if raw == "" {
+		return false
+	}
+	version, err := strconv.Atoi(raw)
+	return err == nil && version >= minVTESextants
 }
 
 // parseOverride maps a KARI_IMG_PROTOCOL value to its protocol.
@@ -158,6 +188,8 @@ func parseOverride(raw string) (Protocol, bool) {
 		return ProtocolSixel, true
 	case "blocks", "halfblocks", "quadrants", "ansi":
 		return ProtocolBlocks, true
+	case "sextants", "sextant":
+		return ProtocolSextants, true
 	case "none", "off", "false":
 		return ProtocolNone, true
 	default:

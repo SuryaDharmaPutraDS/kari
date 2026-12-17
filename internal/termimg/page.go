@@ -52,7 +52,9 @@ func RenderPage(img image.Image, protocol Protocol, boxW, boxH int, imageID uint
 	case ProtocolSixel:
 		block, err = renderSixelPage(img, cols, rows, boxW, xOff, termCols, termRows)
 	case ProtocolBlocks:
-		block = renderBlocksPage(img, cols, rows, boxW, xOff)
+		block = renderBlocksPage(renderQuadrants(img, cols, rows), cols, boxW, xOff)
+	case ProtocolSextants:
+		block = renderBlocksPage(renderSextants(img, cols, rows), cols, boxW, xOff)
 	default:
 		return "", nil
 	}
@@ -115,10 +117,9 @@ func renderKittyPage(img image.Image, cols, rows, boxW, xOff int, imageID uint32
 	return strings.Join(lines, "\n"), nil
 }
 
-// renderBlocksPage wraps quadrant-block art the same way. Block art is
+// renderBlocksPage wraps quadrant or sextant block art the same way. Block art is
 // plain cells with no cursor motion, so the same wrap applies.
-func renderBlocksPage(img image.Image, cols, rows, boxW, xOff int) string {
-	raw := renderQuadrants(img, cols, rows)
+func renderBlocksPage(raw string, cols, boxW, xOff int) string {
 	pad := strings.Repeat(" ", xOff)
 	fill := max(0, boxW-xOff-cols)
 	lines := strings.Split(raw, "\n")

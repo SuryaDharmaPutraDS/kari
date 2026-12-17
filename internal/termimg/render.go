@@ -18,7 +18,7 @@ import (
 //     see overlayInlineX in sixel.go. The sequence is position-agnostic
 //     (relative moves only), so it composes mid-line beside text and
 //     under any outer padding.
-//   - Blocks are plain text cells and compose naturally.
+//   - Blocks and sextants are plain text cells and compose naturally.
 //
 // imageID is only meaningful for ProtocolKitty: it must be a stable id
 // for the on-screen "slot" this image occupies (e.g. one id for a
@@ -43,6 +43,8 @@ func Render(img image.Image, protocol Protocol, cellW, cellH int, imageID uint32
 		return renderSixel(img, cellW, cellH, termCols, termRows)
 	case ProtocolBlocks:
 		return renderQuadrants(img, cellW, cellH), nil
+	case ProtocolSextants:
+		return renderSextants(img, cellW, cellH), nil
 	default:
 		return "", nil
 	}

@@ -29,11 +29,12 @@ func lineCount(s string) int {
 
 func TestProtocolString(t *testing.T) {
 	cases := map[Protocol]string{
-		ProtocolNone:   "none",
-		ProtocolBlocks: "blocks",
-		ProtocolSixel:  "sixel",
-		ProtocolIterm:  "iterm",
-		ProtocolKitty:  "kitty",
+		ProtocolNone:     "none",
+		ProtocolBlocks:   "blocks",
+		ProtocolSixel:    "sixel",
+		ProtocolIterm:    "iterm",
+		ProtocolKitty:    "kitty",
+		ProtocolSextants: "sextants",
 	}
 	for p, want := range cases {
 		if got := p.String(); got != want {
@@ -44,13 +45,14 @@ func TestProtocolString(t *testing.T) {
 
 func TestDetectOverride(t *testing.T) {
 	cases := map[string]Protocol{
-		"kitty":  ProtocolKitty,
-		"iterm":  ProtocolIterm,
-		"iterm2": ProtocolIterm,
-		"sixel":  ProtocolSixel,
-		"blocks": ProtocolBlocks,
-		"none":   ProtocolNone,
-		"off":    ProtocolNone,
+		"kitty":    ProtocolKitty,
+		"iterm":    ProtocolIterm,
+		"iterm2":   ProtocolIterm,
+		"sixel":    ProtocolSixel,
+		"blocks":   ProtocolBlocks,
+		"none":     ProtocolNone,
+		"off":      ProtocolNone,
+		"sextants": ProtocolSextants,
 	}
 	for raw, want := range cases {
 		t.Setenv("KARI_IMG_PROTOCOL", raw)
@@ -96,7 +98,7 @@ func TestDetectUnixWezTermKeepsKitty(t *testing.T) {
 func TestRenderLineContract(t *testing.T) {
 	img := testImage()
 	const cellW, cellH = 12, 8
-	for _, p := range []Protocol{ProtocolKitty, ProtocolIterm, ProtocolSixel, ProtocolBlocks} {
+	for _, p := range []Protocol{ProtocolKitty, ProtocolIterm, ProtocolSixel, ProtocolBlocks, ProtocolSextants} {
 		out, err := Render(img, p, cellW, cellH, 7, 0, 0)
 		if err != nil {
 			t.Errorf("Render(%v) failed: %v", p, err)
@@ -150,7 +152,7 @@ func TestScreenClearForOverlayProtocols(t *testing.T) {
 			t.Errorf("%v must report NeedsScreenClear: pixels outlive skipped lines", p)
 		}
 	}
-	for _, p := range []Protocol{ProtocolNone, ProtocolBlocks, ProtocolKitty} {
+	for _, p := range []Protocol{ProtocolNone, ProtocolBlocks, ProtocolKitty, ProtocolSextants} {
 		if p.NeedsScreenClear() {
 			t.Errorf("protocol %v should not need a screen clear", p)
 		}
